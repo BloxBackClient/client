@@ -1,0 +1,11 @@
+build/
+build-*/
+AppDir/
+dist/
+*.AppImage
+*.deb
+*.zip
+*.user
+.vs/
+.vscode/
+CMakeUserPresets.json

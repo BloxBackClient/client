@@ -1,0 +1,26 @@
+<RCC>
+    <qresource prefix="/">
+        <file>assets/images/logo.png</file>
+        <file>assets/images/logo.jpg</file>
+        <file>assets/images/auth-hero.jpg</file>
+        <file>assets/images/place-demo.jpg</file>
+        <file>assets/images/place-demo-hero.jpg</file>
+        <file>assets/images/place-prison.jpg</file>
+        <file>assets/images/place-obby.jpg</file>
+        <file>assets/images/place-kart.jpg</file>
+        <file>assets/images/place-plane.jpg</file>
+        <file>assets/images/place-bunny.jpg</file>
+        <file>assets/images/place-city.jpg</file>
+        <file>assets/images/catalog-cap.jpg</file>
+        <file>assets/images/catalog-crown.jpg</file>
+        <file>assets/images/catalog-jetpack.jpg</file>
+        <file>assets/images/catalog-sword.jpg</file>
+        <file>assets/images/check.png</file>
+        <file>assets/images/chevron-dark.png</file>
+        <file>assets/images/chevron-light.png</file>
+        <file>assets/fonts/SourceSans3-Regular.ttf</file>
+        <file>assets/fonts/SourceSans3-Semibold.ttf</file>
+        <file>assets/fonts/SourceSans3-Bold.ttf</file>
+        <file>assets/fonts/SourceSans3-It.ttf</file>
+    </qresource>
+</RCC>

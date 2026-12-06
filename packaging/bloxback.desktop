@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=BloxBack
+GenericName=Social game client
+Comment=BloxBack client — PRERELEASE BUILD v1
+Exec=BloxBack %U
+Icon=bloxback
+Terminal=false
+Categories=Game;Network;
+Keywords=bloxback;games;roblox;client;
+StartupNotify=true
+StartupWMClass=BloxBack

@@ -1,0 +1,153 @@
+name: build-client
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-client-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (.deb, AppImage, portable)
+    runs-on: ubuntu-22.04
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build patchelf libfuse2 squashfs-tools \
+            libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.5.3"
+          host: linux
+          target: desktop
+          arch: gcc_64
+          cache: true
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Stage AppDir
+        run: |
+          set -euo pipefail
+          rm -rf AppDir dist
+          mkdir -p AppDir
+          DESTDIR="$PWD/AppDir" cmake --install build
+
+          mkdir -p AppDir/usr/lib AppDir/usr/plugins/platforms AppDir/usr/plugins/imageformats AppDir/usr/plugins/xcbglintegrations
+          for name in Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6XcbQpa; do
+            cp -a "$QT_ROOT_DIR"/lib/lib${name}.so.6* AppDir/usr/lib/ 2>/dev/null || true
+          done
+
+          cp -a "$QT_ROOT_DIR/plugins/platforms/libqxcb.so" AppDir/usr/plugins/platforms/
+          cp -a "$QT_ROOT_DIR/plugins/imageformats/libqjpeg.so" AppDir/usr/plugins/imageformats/ 2>/dev/null || true
+          cp -a "$QT_ROOT_DIR/plugins/imageformats/libqgif.so" AppDir/usr/plugins/imageformats/ 2>/dev/null || true
+          cp -a "$QT_ROOT_DIR/plugins/imageformats/libqico.so" AppDir/usr/plugins/imageformats/ 2>/dev/null || true
+          cp -a "$QT_ROOT_DIR/plugins/xcbglintegrations/." AppDir/usr/plugins/xcbglintegrations/ 2>/dev/null || true
+
+          cat > AppDir/usr/bin/qt.conf <<'EOF'
+          [Paths]
+          Prefix = ..
+          Plugins = plugins
+          Libraries = lib
+          EOF
+
+          patchelf --set-rpath '$ORIGIN/../lib' AppDir/usr/bin/BloxBack
+          find AppDir/usr/lib -maxdepth 1 -name 'libQt6*.so.6*' -type f -exec patchelf --set-rpath '$ORIGIN' {} \;
+          find AppDir/usr/plugins -name '*.so' -type f -exec patchelf --set-rpath '$ORIGIN/../../lib' {} \;
+
+      - name: Package Debian
+        run: |
+          bash packaging/make-deb.sh AppDir dist
+
+      - name: Package AppImage and portable archive
+        run: |
+          set -euo pipefail
+          cp packaging/AppRun AppDir/AppRun
+          chmod +x AppDir/AppRun
+          cp AppDir/usr/share/applications/bloxback.desktop AppDir/bloxback.desktop
+          cp AppDir/usr/share/icons/hicolor/512x512/apps/bloxback.png AppDir/bloxback.png
+
+          if curl -fL --retry 3 -o appimagetool \
+              https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage; then
+            chmod +x appimagetool
+            if ! ./appimagetool --appimage-extract-and-run --no-appstream AppDir \
+                "dist/BloxBack-1.0.0-prerelease-linux-x86_64.AppImage"; then
+              echo "::warning::AppImage packaging failed; portable tar.gz will be uploaded instead"
+            fi
+          else
+            echo "::warning::appimagetool download failed; portable tar.gz will be uploaded instead"
+          fi
+
+          if ! ls dist/*.AppImage >/dev/null 2>&1; then
+            tar -C AppDir/usr -czf dist/BloxBack-1.0.0-prerelease-linux-x86_64-portable.tar.gz .
+          fi
+
+          ls -lh dist
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: BloxBack-linux-x86_64
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows (portable zip)
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.5.3"
+          host: windows
+          target: desktop
+          arch: win64_msvc2019_64
+          cache: true
+
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "build/Release/BloxBack.exe" "dist/BloxBack.exe" -Force
+          windeployqt --release --compiler-runtime --no-translations "dist/BloxBack.exe"
+          Copy-Item "README.md" "dist/README.md" -Force
+          Copy-Item "LICENSE" "dist/LICENSE" -Force
+          Compress-Archive -Path "dist/*" -DestinationPath "BloxBack-1.0.0-prerelease-win64.zip" -Force
+          Get-ChildItem dist | Select-Object Name, Length
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BloxBack-windows-x64
+          path: BloxBack-1.0.0-prerelease-win64.zip
+          if-no-files-found: error
