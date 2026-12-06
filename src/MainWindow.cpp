@@ -136,6 +136,9 @@ void MainWindow::connectPages()
         navigate(m_placeReturn.isEmpty() ? QStringLiteral("home") : m_placeReturn);
     });
     connect(m_place, &PlacePage::playRequested, this, &MainWindow::playPlace);
+    connect(m_place, &PlacePage::openPlace, this, [this](const QString &id) {
+        navigate(QStringLiteral("place"), id);
+    });
     connect(m_place, &PlacePage::notify, this, &MainWindow::showToast);
 
     connect(m_develop, &DevelopPage::openPlace, this, [this](const QString &id) {

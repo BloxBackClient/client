@@ -55,7 +55,7 @@ int main(int argc, char *argv[])
     app.setPalette(palette);
 
     auto *auth = new AuthWindow;
-    QObject::connect(auth, &AuthWindow::authenticated, &app, [auth] {
+    QObject::connect(auth, &AuthWindow::authenticated, &app, [auth, &app] {
         auto *window = new MainWindow;
         window->show();
         auth->hide();

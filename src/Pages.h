@@ -79,6 +79,7 @@ public:
 signals:
     void backRequested();
     void playRequested(const QString &placeId);
+    void openPlace(const QString &placeId);
     void notify(const QString &message);
 
 protected:

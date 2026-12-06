@@ -889,14 +889,14 @@ int FlowLayout::verticalSpacing() const
 
 int FlowLayout::smartSpacing(QStyle::PixelMetric metric) const
 {
-    QObject *parent = parent();
-    if (!parent)
+    QObject *parentObject = parent();
+    if (!parentObject)
         return -1;
-    if (parent->isWidgetType()) {
-        auto *widget = static_cast<QWidget *>(parent);
+    if (parentObject->isWidgetType()) {
+        auto *widget = static_cast<QWidget *>(parentObject);
         return widget->style()->pixelMetric(metric, nullptr, widget);
     }
-    return static_cast<QLayout *>(parent)->spacing();
+    return static_cast<QLayout *>(parentObject)->spacing();
 }
 
 PageBase::PageBase(QWidget *parent)
