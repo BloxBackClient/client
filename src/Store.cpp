@@ -624,7 +624,9 @@ QVector<Place> Store::searchPlaces(const QString &query) const
             || place.title.contains(needle, Qt::CaseInsensitive)
             || place.creator.contains(needle, Qt::CaseInsensitive)
             || place.genre.contains(needle, Qt::CaseInsensitive)
-            || place.description.contains(needle, Qt::CaseInsensitive)) {
+            || place.description.contains(needle, Qt::CaseInsensitive)
+            || L(place.genre).contains(needle, Qt::CaseInsensitive)
+            || L(place.description).contains(needle, Qt::CaseInsensitive)) {
             result.append(place);
         }
     }

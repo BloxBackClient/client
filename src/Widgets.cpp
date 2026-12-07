@@ -1346,7 +1346,7 @@ NavBar::NavBar(QWidget *parent)
     m_search->setObjectName(QStringLiteral("Search"));
     m_search->setPlaceholderText(L(QStringLiteral("Поиск плейсов и друзей")));
     m_search->setClearButtonEnabled(true);
-    m_search->setFixedWidth(210);
+    m_search->setFixedWidth(200);
     m_search->setMinimumHeight(30);
     m_search->addAction(glyphIcon(Glyph::Search, paletteMuted(), 16), QLineEdit::LeadingPosition);
     layout->addWidget(m_search);
@@ -1403,6 +1403,7 @@ NavBar::NavBar(QWidget *parent)
     m_userButton->setObjectName(QStringLiteral("NavUser"));
     m_userButton->setCursor(Qt::PointingHandCursor);
     m_userButton->setIconSize(QSize(26, 26));
+    m_userButton->setMaximumWidth(160);
     m_userButton->setMinimumHeight(38);
     layout->addWidget(m_userButton);
     connect(m_userButton, &QPushButton::clicked, this, &NavBar::profileClicked);

@@ -38,7 +38,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(&Store::instance(), &Store::messagesChanged, this, &MainWindow::updateNavBadges);
     connect(&Store::instance(), &Store::notificationsChanged, this, &MainWindow::updateNavBadges);
     connect(&I18n::instance(), &I18n::languageChanged, this, [this] {
-        QTimer::singleShot(0, this, &MainWindow::rebuildUi);
+        QTimer::singleShot(50, this, &MainWindow::rebuildUi);
     });
 
     m_toastTimer = new QTimer(this);

@@ -649,7 +649,7 @@ void SettingsPage::changePassword()
     QString error;
     if (!Store::instance().changePassword(m_oldPassword->text(), m_newPassword->text(), &error)) {
         m_passwordNote->setStyleSheet(QStringLiteral("color: %1;").arg(Theme::palette().danger.name()));
-        m_passwordNote->setText(error);
+        m_passwordNote->setText(L(error));
         return;
     }
     m_oldPassword->clear();

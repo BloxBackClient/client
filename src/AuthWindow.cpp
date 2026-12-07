@@ -575,7 +575,7 @@ void AuthWindow::showRegisterError(const QString &text)
 {
     if (!m_registerError)
         return;
-    m_registerError->setText(text);
+    m_registerError->setText(L(text));
     m_registerError->show();
 }
 
@@ -583,7 +583,7 @@ void AuthWindow::showLoginError(const QString &text)
 {
     if (!m_loginError)
         return;
-    m_loginError->setText(text);
+    m_loginError->setText(L(text));
     m_loginError->show();
 }
 
