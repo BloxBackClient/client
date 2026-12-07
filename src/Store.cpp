@@ -1,4 +1,5 @@
 #include "Store.h"
+#include "I18n.h"
 #include "Theme.h"
 
 #include <QCoreApplication>
@@ -14,6 +15,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QTime>
 
 #include <algorithm>
 
@@ -101,6 +103,10 @@ void Store::seed()
     m_people.clear();
     m_activity.clear();
     m_notifications.clear();
+    m_threads.clear();
+    m_groups.clear();
+    m_events.clear();
+    m_equipped.clear();
 
     m_places = {
         {QStringLiteral("demo"), QStringLiteral("BloxBack Demo Island"), QStringLiteral("BloxBack Team"),
@@ -134,10 +140,10 @@ void Store::seed()
     };
 
     m_catalog = {
-        {QStringLiteral("cap"), QStringLiteral("Красная кепка B"), QStringLiteral("BloxBack"), QStringLiteral(":/assets/images/catalog-cap.jpg"), QStringLiteral("Головные уборы"), 25},
-        {QStringLiteral("crown"), QStringLiteral("Золотая корона"), QStringLiteral("BloxBack"), QStringLiteral(":/assets/images/catalog-crown.jpg"), QStringLiteral("Головные уборы"), 150},
-        {QStringLiteral("jetpack"), QStringLiteral("Реактивный ранец"), QStringLiteral("BloxBack Labs"), QStringLiteral(":/assets/images/catalog-jetpack.jpg"), QStringLiteral("Аксессуары"), 300},
-        {QStringLiteral("sword"), QStringLiteral("Клинок неона"), QStringLiteral("NeonForge"), QStringLiteral(":/assets/images/catalog-sword.jpg"), QStringLiteral("Оружие"), 75}
+        {QStringLiteral("cap"), QStringLiteral("Красная кепка B"), QStringLiteral("BloxBack"), QStringLiteral(":/assets/images/catalog-cap.jpg"), QStringLiteral("hats"), 25, QStringLiteral("hat")},
+        {QStringLiteral("crown"), QStringLiteral("Золотая корона"), QStringLiteral("BloxBack"), QStringLiteral(":/assets/images/catalog-crown.jpg"), QStringLiteral("hats"), 150, QStringLiteral("hat")},
+        {QStringLiteral("jetpack"), QStringLiteral("Реактивный ранец"), QStringLiteral("BloxBack Labs"), QStringLiteral(":/assets/images/catalog-jetpack.jpg"), QStringLiteral("accessories"), 300, QStringLiteral("back")},
+        {QStringLiteral("sword"), QStringLiteral("Клинок неона"), QStringLiteral("NeonForge"), QStringLiteral(":/assets/images/catalog-sword.jpg"), QStringLiteral("weapons"), 75, QStringLiteral("hand")}
     };
 
     m_people = {
@@ -162,9 +168,41 @@ void Store::seed()
     };
 
     m_notifications = {
-        {QStringLiteral("Новая заявка в друзья"), QStringLiteral("kubik_master хочет добавить вас в друзья"), QStringLiteral("friends"), QString()},
-        {QStringLiteral("Демо-плейс доступен"), QStringLiteral("Откройте BloxBack Demo Island и посмотрите демо-сцену"), QStringLiteral("place"), QStringLiteral("demo")},
-        {QStringLiteral("PRERELEASE BUILD v1"), QStringLiteral("Спасибо, что тестируете раннюю сборку клиента"), QStringLiteral("settings"), QString()}
+        {QStringLiteral("friend-request"), QStringLiteral("Новая заявка в друзья"), QStringLiteral("kubik_master хочет добавить вас в друзья"), QStringLiteral("friends"), QString(), QStringLiteral("5 мин назад"), true},
+        {QStringLiteral("demo-open"), QStringLiteral("Демо-плейс доступен"), QStringLiteral("Откройте BloxBack Demo Island и посмотрите демо-сцену"), QStringLiteral("place"), QStringLiteral("demo"), QStringLiteral("1 ч назад"), true},
+        {QStringLiteral("release"), QStringLiteral("PRERELEASE BUILD v1"), QStringLiteral("Спасибо, что тестируете раннюю сборку клиента"), QStringLiteral("settings"), QString(), QStringLiteral("сегодня"), false}
+    };
+
+    m_threads = {
+        {QStringLiteral("t-geli"), QStringLiteral("geli_x"), QStringLiteral("geli_x"), QStringLiteral("В игре: Neon Tower Obby"), QStringLiteral("smile"), QColor("#3D8BD4"),
+         {{QStringLiteral("Привет! Ты сегодня заходишь в Neon Tower Obby?"), false, QStringLiteral("14:02")},
+          {QStringLiteral("Да, через десять минут. Скинь плейс."), true, QStringLiteral("14:03")},
+          {QStringLiteral("Кинул в избранное, заходи."), false, QStringLiteral("14:04")}},
+         1},
+        {QStringLiteral("t-nesnayka"), QStringLiteral("nesnayka22"), QStringLiteral("nesnayka22"), QStringLiteral("Онлайн"), QStringLiteral("happy"), QColor("#E2A03F"),
+         {{QStringLiteral("Го в Turbo Kart Arena, у меня новый карт."), false, QStringLiteral("12:40")},
+          {QStringLiteral("Давай после обеда."), true, QStringLiteral("12:41")}},
+         0},
+        {QStringLiteral("t-ghosty"), QStringLiteral("ghosty"), QStringLiteral("GhostyBoi"), QStringLiteral("В игре: Bunny Bunker"), QStringLiteral("cool"), QColor("#4C9A8E"),
+         {{QStringLiteral("В Bunny Bunker новый этаж. Страшно."), false, QStringLiteral("11:15")}},
+         1},
+        {QStringLiteral("t-moon7"), QStringLiteral("moon7"), QStringLiteral("moon7"), QStringLiteral("Был(а) вчера"), QStringLiteral("sleepy"), QColor("#C25B6E"),
+         {{QStringLiteral("Спасибо за игру!"), true, QStringLiteral("10:00")},
+          {QStringLiteral("Ещё зайдём."), false, QStringLiteral("10:05")}},
+         1}
+    };
+
+    m_groups = {
+        {QStringLiteral("builders"), QStringLiteral("BloxBuilders"), QStringLiteral("Строим город из блоков, делимся схемами и помогаем новичкам."), QStringLiteral("Строительство"), QColor("#C46A4A"), 12480, true},
+        {QStringLiteral("obby"), QStringLiteral("Obby Runners"), QStringLiteral("Клуб любителей неоновых башен и сложных прыжков."), QStringLiteral("Обби"), QColor("#3D8BD4"), 8320, false},
+        {QStringLiteral("kart"), QStringLiteral("Neon Kart Club"), QStringLiteral("Турниры, новые трассы и лучшие карты сообщества."), QStringLiteral("Гонки"), QColor("#00A651"), 5410, false},
+        {QStringLiteral("bunny"), QStringLiteral("Bunny Watchers"), QStringLiteral("Обсуждаем Bunny Bunker, находки и секретные этажи."), QStringLiteral("Фан"), QColor("#4C9A8E"), 3210, false}
+    };
+
+    m_events = {
+        {QStringLiteral("bunny-night"), QStringLiteral("Ночь в Bunny Bunker"), QStringLiteral("Совместный забег по бункеру. Собираемся у входа."), QStringLiteral("12 дек"), QStringLiteral("20:00"), false},
+        {QStringLiteral("kart-cup"), QStringLiteral("Турнир Turbo Kart"), QStringLiteral("Три круга, восемь участников и один победитель."), QStringLiteral("14 дек"), QStringLiteral("18:30"), false},
+        {QStringLiteral("demo-update"), QStringLiteral("Обновление Demo Island"), QStringLiteral("Показываем новые декорации и секрет у моста."), QStringLiteral("сегодня"), QStringLiteral("19:00"), true}
     };
 }
 
@@ -195,6 +233,51 @@ void Store::load()
     const QJsonArray favorites = root.value(QStringLiteral("favorites")).toArray();
     for (const auto &value : favorites)
         m_favorites.insert(value.toString());
+
+    const QJsonArray threads = root.value(QStringLiteral("threads")).toArray();
+    for (const auto &value : threads) {
+        const QJsonObject saved = value.toObject();
+        const QString id = saved.value(QStringLiteral("id")).toString();
+        for (auto &thread : m_threads) {
+            if (thread.id != id)
+                continue;
+            thread.unread = saved.value(QStringLiteral("unread")).toInt();
+            QVector<MessageEntry> messages;
+            for (const auto &messageValue : saved.value(QStringLiteral("messages")).toArray()) {
+                const QJsonObject message = messageValue.toObject();
+                MessageEntry entry;
+                entry.text = message.value(QStringLiteral("text")).toString();
+                entry.fromMe = message.value(QStringLiteral("fromMe")).toBool();
+                entry.time = message.value(QStringLiteral("time")).toString();
+                messages.append(entry);
+            }
+            if (!messages.isEmpty())
+                thread.messages = messages;
+        }
+    }
+
+    const QJsonObject groups = root.value(QStringLiteral("groups")).toObject();
+    for (auto &group : m_groups) {
+        if (groups.contains(group.id))
+            group.joined = groups.value(group.id).toBool();
+    }
+
+    const QJsonObject events = root.value(QStringLiteral("events")).toObject();
+    for (auto &event : m_events) {
+        if (events.contains(event.id))
+            event.attending = events.value(event.id).toBool();
+    }
+
+    for (const auto &value : root.value(QStringLiteral("equipped")).toArray())
+        m_equipped.insert(value.toString());
+
+    for (const auto &value : root.value(QStringLiteral("notificationsRead")).toArray()) {
+        const QString id = value.toString();
+        for (auto &notification : m_notifications) {
+            if (notification.id == id)
+                notification.unread = false;
+        }
+    }
 
     applyPeopleState(root);
 }
@@ -259,6 +342,46 @@ QJsonObject Store::buildState() const
         people.insert(person.id, entry);
     }
     root.insert(QStringLiteral("people"), people);
+
+    QJsonArray threads;
+    for (const auto &thread : m_threads) {
+        QJsonObject entry;
+        entry.insert(QStringLiteral("id"), thread.id);
+        entry.insert(QStringLiteral("unread"), thread.unread);
+        QJsonArray messages;
+        for (const auto &message : thread.messages) {
+            QJsonObject messageObject;
+            messageObject.insert(QStringLiteral("text"), message.text);
+            messageObject.insert(QStringLiteral("fromMe"), message.fromMe);
+            messageObject.insert(QStringLiteral("time"), message.time);
+            messages.append(messageObject);
+        }
+        entry.insert(QStringLiteral("messages"), messages);
+        threads.append(entry);
+    }
+    root.insert(QStringLiteral("threads"), threads);
+
+    QJsonObject groups;
+    for (const auto &group : m_groups)
+        groups.insert(group.id, group.joined);
+    root.insert(QStringLiteral("groups"), groups);
+
+    QJsonObject events;
+    for (const auto &event : m_events)
+        events.insert(event.id, event.attending);
+    root.insert(QStringLiteral("events"), events);
+
+    QJsonArray equipped;
+    for (const QString &id : m_equipped)
+        equipped.append(id);
+    root.insert(QStringLiteral("equipped"), equipped);
+
+    QJsonArray notificationsRead;
+    for (const auto &notification : m_notifications) {
+        if (!notification.unread)
+            notificationsRead.append(notification.id);
+    }
+    root.insert(QStringLiteral("notificationsRead"), notificationsRead);
     return root;
 }
 
@@ -546,6 +669,170 @@ const QVector<NotificationEntry> &Store::notifications() const
     return m_notifications;
 }
 
+int Store::unreadNotifications() const
+{
+    int count = 0;
+    for (const auto &notification : m_notifications) {
+        if (notification.unread)
+            ++count;
+    }
+    return count;
+}
+
+void Store::markNotificationRead(const QString &notificationId)
+{
+    for (auto &notification : m_notifications) {
+        if (notification.id == notificationId && notification.unread) {
+            notification.unread = false;
+            save();
+            emit notificationsChanged();
+            return;
+        }
+    }
+}
+
+void Store::markAllNotificationsRead()
+{
+    bool changed = false;
+    for (auto &notification : m_notifications) {
+        if (notification.unread) {
+            notification.unread = false;
+            changed = true;
+        }
+    }
+    if (changed) {
+        save();
+        emit notificationsChanged();
+    }
+}
+
+const QVector<ThreadInfo> &Store::threads() const
+{
+    return m_threads;
+}
+
+ThreadInfo Store::thread(const QString &threadId) const
+{
+    for (const auto &thread : m_threads) {
+        if (thread.id == threadId)
+            return thread;
+    }
+    return ThreadInfo();
+}
+
+int Store::unreadMessages() const
+{
+    int count = 0;
+    for (const auto &thread : m_threads)
+        count += thread.unread;
+    return count;
+}
+
+void Store::sendMessage(const QString &threadId, const QString &text)
+{
+    const QString trimmed = text.trimmed();
+    if (trimmed.isEmpty())
+        return;
+    for (auto &thread : m_threads) {
+        if (thread.id != threadId)
+            continue;
+        MessageEntry entry;
+        entry.text = trimmed;
+        entry.fromMe = true;
+        entry.time = QTime::currentTime().toString(QStringLiteral("HH:mm"));
+        thread.messages.append(entry);
+        thread.unread = 0;
+        save();
+        emit messagesChanged();
+        return;
+    }
+}
+
+void Store::markThreadRead(const QString &threadId)
+{
+    for (auto &thread : m_threads) {
+        if (thread.id == threadId && thread.unread > 0) {
+            thread.unread = 0;
+            save();
+            emit messagesChanged();
+            return;
+        }
+    }
+}
+
+const QVector<GroupInfo> &Store::groups() const
+{
+    return m_groups;
+}
+
+void Store::toggleGroup(const QString &groupId)
+{
+    for (auto &group : m_groups) {
+        if (group.id == groupId) {
+            group.joined = !group.joined;
+            group.members += group.joined ? 1 : -1;
+            save();
+            emit groupsChanged();
+            return;
+        }
+    }
+}
+
+const QVector<EventInfo> &Store::events() const
+{
+    return m_events;
+}
+
+void Store::toggleEvent(const QString &eventId)
+{
+    for (auto &event : m_events) {
+        if (event.id == eventId) {
+            event.attending = !event.attending;
+            save();
+            emit eventsChanged();
+            return;
+        }
+    }
+}
+
+bool Store::isEquipped(const QString &itemId) const
+{
+    return m_equipped.contains(itemId);
+}
+
+QStringList Store::equippedItems() const
+{
+    QStringList list;
+    for (const QString &id : m_equipped)
+        list.append(id);
+    return list;
+}
+
+void Store::toggleEquip(const QString &itemId)
+{
+    QString slot;
+    for (const auto &item : m_catalog) {
+        if (item.id == itemId) {
+            slot = item.slot;
+            break;
+        }
+    }
+    if (slot.isEmpty())
+        return;
+
+    if (m_equipped.contains(itemId)) {
+        m_equipped.remove(itemId);
+    } else {
+        for (const auto &item : m_catalog) {
+            if (item.slot == slot)
+                m_equipped.remove(item.id);
+        }
+        m_equipped.insert(itemId);
+    }
+    save();
+    emit equipmentChanged();
+}
+
 int Store::myVote(const QString &placeId) const
 {
     return m_votes.value(placeId, 0);
@@ -670,6 +957,23 @@ void Store::setTheme(const QString &themeId)
     emit settingsChanged();
 }
 
+QString Store::language() const
+{
+    return m_settings.value(QStringLiteral("language")).toString(QStringLiteral("ru"));
+}
+
+void Store::setLanguage(const QString &code)
+{
+    const QString normalized = code.startsWith(QStringLiteral("en")) ? QStringLiteral("en")
+                                                                     : QStringLiteral("ru");
+    if (language() == normalized)
+        return;
+    m_settings.insert(QStringLiteral("language"), normalized);
+    save();
+    I18n::instance().setLanguage(normalized);
+    emit settingsChanged();
+}
+
 QVariant Store::setting(const QString &key, const QVariant &fallback) const
 {
     if (m_settings.contains(key))
@@ -762,6 +1066,11 @@ void Store::eraseAllData()
     QFile::remove(dataFilePath());
     emit settingsChanged();
     emit friendsChanged();
+    emit messagesChanged();
+    emit groupsChanged();
+    emit eventsChanged();
+    emit notificationsChanged();
+    emit equipmentChanged();
     emit dataErased();
 }
 

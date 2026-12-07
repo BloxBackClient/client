@@ -15,6 +15,8 @@ set(BLOXBACK_SOURCES
     src/main.cpp
     src/Theme.h
     src/Theme.cpp
+    src/I18n.h
+    src/I18n.cpp
     src/Store.h
     src/Store.cpp
     src/Widgets.h
@@ -25,6 +27,7 @@ set(BLOXBACK_SOURCES
     src/AuthWindow.cpp
     src/Pages.h
     src/Pages.cpp
+    src/SocialPages.cpp
     src/SettingsPage.cpp
     src/MainWindow.h
     src/MainWindow.cpp

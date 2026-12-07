@@ -1,5 +1,6 @@
 #include "AuthWindow.h"
 #include "Dialogs.h"
+#include "I18n.h"
 #include "Store.h"
 #include "Theme.h"
 #include "Widgets.h"
@@ -39,13 +40,40 @@ AuthWindow::AuthWindow(QWidget *parent)
     : QWidget(parent)
 {
     setObjectName(QStringLiteral("AuthRoot"));
-    setWindowTitle(QStringLiteral("BloxBack — вход"));
+    setWindowTitle(L(QStringLiteral("BloxBack — вход")));
     setWindowIcon(QIcon(QStringLiteral(":/assets/images/logo.png")));
     setMinimumSize(1060, 720);
     resize(1280, 820);
     setStyleSheet(Theme::authStyleSheet());
 
     m_background.load(QStringLiteral(":/assets/images/auth-hero.jpg"));
+    retranslate();
+}
+
+void AuthWindow::retranslate()
+{
+    if (QLayout *oldLayout = layout()) {
+        clearLayout(oldLayout);
+        delete oldLayout;
+    }
+
+    m_navUser = nullptr;
+    m_navPass = nullptr;
+    m_forms = nullptr;
+    m_tabRegister = nullptr;
+    m_tabLogin = nullptr;
+    m_regUser = nullptr;
+    m_regPass = nullptr;
+    m_regConfirm = nullptr;
+    m_day = nullptr;
+    m_month = nullptr;
+    m_year = nullptr;
+    m_genderM = nullptr;
+    m_genderF = nullptr;
+    m_registerError = nullptr;
+    m_loginUser = nullptr;
+    m_loginPass = nullptr;
+    m_loginError = nullptr;
 
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(0, 0, 0, 0);
@@ -60,6 +88,7 @@ AuthWindow::AuthWindow(QWidget *parent)
     contentLayout->addWidget(buildCard(), 0, Qt::AlignVCenter);
     root->addWidget(content, 1);
 
+    m_builtLanguage = I18n::instance().language();
     setMode(0);
 }
 
@@ -119,18 +148,18 @@ QWidget *AuthWindow::buildNavBar()
 
     m_navUser = new QLineEdit(nav);
     m_navUser->setObjectName(QStringLiteral("AuthNavField"));
-    m_navUser->setPlaceholderText(QStringLiteral("Имя пользователя"));
+    m_navUser->setPlaceholderText(L(QStringLiteral("Имя пользователя")));
     m_navUser->setFixedWidth(152);
     layout->addWidget(m_navUser);
 
     m_navPass = new QLineEdit(nav);
     m_navPass->setObjectName(QStringLiteral("AuthNavField"));
-    m_navPass->setPlaceholderText(QStringLiteral("Пароль"));
+    m_navPass->setPlaceholderText(L(QStringLiteral("Пароль")));
     m_navPass->setEchoMode(QLineEdit::Password);
     m_navPass->setFixedWidth(132);
     layout->addWidget(m_navPass);
 
-    auto *login = new QPushButton(QStringLiteral("Вход"), nav);
+    auto *login = new QPushButton(L(QStringLiteral("Вход")), nav);
     login->setObjectName(QStringLiteral("AuthNavLogin"));
     login->setCursor(Qt::PointingHandCursor);
     layout->addWidget(login);
@@ -162,11 +191,11 @@ QWidget *AuthWindow::buildHero()
     title->setObjectName(QStringLiteral("AuthHeroTitle"));
     layout->addWidget(title);
 
-    auto *tagline = new QLabel(QStringLiteral("Мир, собранный из блоков."), hero);
+    auto *tagline = new QLabel(L(QStringLiteral("Мир, собранный из блоков.")), hero);
     tagline->setObjectName(QStringLiteral("AuthHeroSub"));
     layout->addWidget(tagline);
 
-    auto *body = new QLabel(QStringLiteral("Находите плейсы, добавляйте друзей и настраивайте клиент под себя. Это ранняя сборка — мы только начинаем."), hero);
+    auto *body = new QLabel(L(QStringLiteral("Находите плейсы, добавляйте друзей и настраивайте клиент под себя. Это ранняя сборка — мы только начинаем.")), hero);
     body->setWordWrap(true);
     body->setMaximumWidth(470);
     body->setStyleSheet(QStringLiteral("color: #DCE8F2; font-size: 15px;"));
@@ -174,14 +203,14 @@ QWidget *AuthWindow::buildHero()
 
     auto *chips = new QHBoxLayout;
     chips->setSpacing(8);
-    chips->addWidget(heroChip(QStringLiteral("Плейсы"), hero));
-    chips->addWidget(heroChip(QStringLiteral("Друзья"), hero));
-    chips->addWidget(heroChip(QStringLiteral("Демо"), hero));
+    chips->addWidget(heroChip(L(QStringLiteral("Плейсы")), hero));
+    chips->addWidget(heroChip(L(QStringLiteral("Друзья")), hero));
+    chips->addWidget(heroChip(L(QStringLiteral("Демо")), hero));
     chips->addStretch(1);
     layout->addLayout(chips);
     layout->addSpacing(8);
 
-    auto *credit = new QLabel(QStringLiteral("%1 · C++/Qt · без WebView").arg(Store::versionLabel()), hero);
+    auto *credit = new QLabel(L(QStringLiteral("%1 · C++/Qt · без WebView")).arg(Store::versionLabel()), hero);
     credit->setObjectName(QStringLiteral("AuthVersion"));
     layout->addWidget(credit);
     layout->addStretch(1);
@@ -205,22 +234,22 @@ QWidget *AuthWindow::buildCard()
     layout->setContentsMargins(20, 16, 20, 16);
     layout->setSpacing(7);
 
-    auto *title = new QLabel(QStringLiteral("Создай аккаунт и начинай играть"), card);
+    auto *title = new QLabel(L(QStringLiteral("Создай аккаунт и начинай играть")), card);
     title->setObjectName(QStringLiteral("AuthCardTitle"));
     title->setWordWrap(true);
     layout->addWidget(title);
 
-    auto *sub = new QLabel(QStringLiteral("Локальная предрелизная сборка BloxBack v1"), card);
+    auto *sub = new QLabel(L(QStringLiteral("Локальная предрелизная сборка BloxBack v1")), card);
     sub->setObjectName(QStringLiteral("AuthCardSub"));
     layout->addWidget(sub);
 
     auto *tabs = new QHBoxLayout;
     tabs->setSpacing(0);
-    m_tabRegister = new QPushButton(QStringLiteral("Регистрация"), card);
+    m_tabRegister = new QPushButton(L(QStringLiteral("Регистрация")), card);
     m_tabRegister->setObjectName(QStringLiteral("AuthTab"));
     m_tabRegister->setCheckable(true);
     m_tabRegister->setCursor(Qt::PointingHandCursor);
-    m_tabLogin = new QPushButton(QStringLiteral("Вход"), card);
+    m_tabLogin = new QPushButton(L(QStringLiteral("Вход")), card);
     m_tabLogin->setObjectName(QStringLiteral("AuthTab"));
     m_tabLogin->setCheckable(true);
     m_tabLogin->setCursor(Qt::PointingHandCursor);
@@ -244,7 +273,7 @@ QWidget *AuthWindow::buildCard()
     auto *leftLine = new QFrame(card);
     leftLine->setFixedHeight(1);
     leftLine->setStyleSheet(QStringLiteral("background: #E1E7ED;"));
-    auto *orLabel = new QLabel(QStringLiteral("или"), card);
+    auto *orLabel = new QLabel(L(QStringLiteral("или")), card);
     orLabel->setObjectName(QStringLiteral("AuthDivider"));
     auto *rightLine = new QFrame(card);
     rightLine->setFixedHeight(1);
@@ -254,17 +283,17 @@ QWidget *AuthWindow::buildCard()
     dividerRow->addWidget(rightLine, 1);
     layout->addLayout(dividerRow);
 
-    auto *demo = new QPushButton(QStringLiteral("Войти в демо-режим"), card);
+    auto *demo = new QPushButton(L(QStringLiteral("Войти в демо-режим")), card);
     demo->setObjectName(QStringLiteral("AuthGhost"));
     demo->setCursor(Qt::PointingHandCursor);
-    demo->setToolTip(QStringLiteral("Демо-профиль SanNS_Tale без регистрации"));
+    demo->setToolTip(L(QStringLiteral("Демо-профиль SanNS_Tale без регистрации")));
     layout->addWidget(demo);
     connect(demo, &QPushButton::clicked, this, [this] {
         Store::instance().loginGuest();
         finishAuth();
     });
 
-    auto *note = new QLabel(QStringLiteral("Данные аккаунта хранятся только на этом компьютере."), card);
+    auto *note = new QLabel(L(QStringLiteral("Данные аккаунта хранятся только на этом компьютере.")), card);
     note->setObjectName(QStringLiteral("AuthCardSub"));
     note->setAlignment(Qt::AlignHCenter);
     note->setWordWrap(true);
@@ -280,50 +309,50 @@ QWidget *AuthWindow::buildRegisterForm()
     layout->setContentsMargins(0, 4, 0, 0);
     layout->setSpacing(4);
 
-    layout->addWidget(fieldLabel(QStringLiteral("Имя пользователя"), page));
+    layout->addWidget(fieldLabel(L(QStringLiteral("Имя пользователя")), page));
     m_regUser = new QLineEdit(page);
     m_regUser->setObjectName(QStringLiteral("AuthField"));
-    m_regUser->setPlaceholderText(QStringLiteral("3–20 символов, латиница и цифры"));
+    m_regUser->setPlaceholderText(L(QStringLiteral("3–20 символов, латиница и цифры")));
     m_regUser->setMaxLength(20);
     m_regUser->setMinimumHeight(34);
     layout->addWidget(m_regUser);
 
-    layout->addWidget(fieldLabel(QStringLiteral("Пароль"), page));
+    layout->addWidget(fieldLabel(L(QStringLiteral("Пароль")), page));
     m_regPass = new QLineEdit(page);
     m_regPass->setObjectName(QStringLiteral("AuthField"));
-    m_regPass->setPlaceholderText(QStringLiteral("Не короче 6 символов, буквы и цифры"));
+    m_regPass->setPlaceholderText(L(QStringLiteral("Не короче 6 символов, буквы и цифры")));
     m_regPass->setEchoMode(QLineEdit::Password);
     m_regPass->setMinimumHeight(34);
     layout->addWidget(m_regPass);
 
-    layout->addWidget(fieldLabel(QStringLiteral("Повторите пароль"), page));
+    layout->addWidget(fieldLabel(L(QStringLiteral("Повторите пароль")), page));
     m_regConfirm = new QLineEdit(page);
     m_regConfirm->setObjectName(QStringLiteral("AuthField"));
-    m_regConfirm->setPlaceholderText(QStringLiteral("Ещё раз"));
+    m_regConfirm->setPlaceholderText(L(QStringLiteral("Ещё раз")));
     m_regConfirm->setEchoMode(QLineEdit::Password);
     m_regConfirm->setMinimumHeight(34);
     layout->addWidget(m_regConfirm);
 
-    layout->addWidget(fieldLabel(QStringLiteral("Дата рождения"), page));
+    layout->addWidget(fieldLabel(L(QStringLiteral("Дата рождения")), page));
     auto *birthday = new QHBoxLayout;
     birthday->setSpacing(6);
     m_day = new QComboBox(page);
     m_day->setObjectName(QStringLiteral("AuthCombo"));
-    m_day->addItem(QStringLiteral("День"), 0);
+    m_day->addItem(L(QStringLiteral("День")), 0);
     for (int i = 1; i <= 31; ++i)
         m_day->addItem(QString::number(i), i);
     m_month = new QComboBox(page);
     m_month->setObjectName(QStringLiteral("AuthCombo"));
-    m_month->addItem(QStringLiteral("Месяц"), 0);
-    const QStringList months = {QStringLiteral("Январь"), QStringLiteral("Февраль"), QStringLiteral("Март"),
-                                QStringLiteral("Апрель"), QStringLiteral("Май"), QStringLiteral("Июнь"),
-                                QStringLiteral("Июль"), QStringLiteral("Август"), QStringLiteral("Сентябрь"),
-                                QStringLiteral("Октябрь"), QStringLiteral("Ноябрь"), QStringLiteral("Декабрь")};
+    m_month->addItem(L(QStringLiteral("Месяц")), 0);
+    const QStringList months = {L(QStringLiteral("Январь")), L(QStringLiteral("Февраль")), L(QStringLiteral("Март")),
+                                L(QStringLiteral("Апрель")), L(QStringLiteral("Май")), L(QStringLiteral("Июнь")),
+                                L(QStringLiteral("Июль")), L(QStringLiteral("Август")), L(QStringLiteral("Сентябрь")),
+                                L(QStringLiteral("Октябрь")), L(QStringLiteral("Ноябрь")), L(QStringLiteral("Декабрь"))};
     for (int i = 0; i < months.size(); ++i)
         m_month->addItem(months.at(i), i + 1);
     m_year = new QComboBox(page);
     m_year->setObjectName(QStringLiteral("AuthCombo"));
-    m_year->addItem(QStringLiteral("Год"), 0);
+    m_year->addItem(L(QStringLiteral("Год")), 0);
     for (int year = QDate::currentDate().year(); year >= 1920; --year)
         m_year->addItem(QString::number(year), year);
     m_day->setMinimumHeight(32);
@@ -334,15 +363,15 @@ QWidget *AuthWindow::buildRegisterForm()
     birthday->addWidget(m_year, 1);
     layout->addLayout(birthday);
 
-    layout->addWidget(fieldLabel(QStringLiteral("Пол (необязательно)"), page));
+    layout->addWidget(fieldLabel(L(QStringLiteral("Пол (необязательно)")), page));
     auto *gender = new QHBoxLayout;
     gender->setSpacing(6);
-    m_genderM = new QPushButton(QStringLiteral("М"), page);
+    m_genderM = new QPushButton(L(QStringLiteral("М")), page);
     m_genderM->setObjectName(QStringLiteral("AuthGender"));
     m_genderM->setCheckable(true);
     m_genderM->setCursor(Qt::PointingHandCursor);
     m_genderM->setFixedWidth(52);
-    m_genderF = new QPushButton(QStringLiteral("Ж"), page);
+    m_genderF = new QPushButton(L(QStringLiteral("Ж")), page);
     m_genderF->setObjectName(QStringLiteral("AuthGender"));
     m_genderF->setCheckable(true);
     m_genderF->setCursor(Qt::PointingHandCursor);
@@ -362,7 +391,7 @@ QWidget *AuthWindow::buildRegisterForm()
     m_registerError->hide();
     layout->addWidget(m_registerError);
 
-    auto *submit = new QPushButton(QStringLiteral("Создать аккаунт"), page);
+    auto *submit = new QPushButton(L(QStringLiteral("Создать аккаунт")), page);
     submit->setObjectName(QStringLiteral("AuthGreen"));
     submit->setCursor(Qt::PointingHandCursor);
     submit->setMinimumHeight(38);
@@ -370,7 +399,7 @@ QWidget *AuthWindow::buildRegisterForm()
     connect(submit, &QPushButton::clicked, this, &AuthWindow::submitRegistration);
     connect(m_regConfirm, &QLineEdit::returnPressed, this, &AuthWindow::submitRegistration);
 
-    auto *legal = new QLabel(QStringLiteral("Аккаунт создаётся локально. Сервер и проверка почты пока не используются."), page);
+    auto *legal = new QLabel(L(QStringLiteral("Аккаунт создаётся локально. Сервер и проверка почты пока не используются.")), page);
     legal->setObjectName(QStringLiteral("AuthCardSub"));
     legal->setWordWrap(true);
     layout->addWidget(legal);
@@ -385,21 +414,21 @@ QWidget *AuthWindow::buildLoginForm()
     layout->setContentsMargins(0, 4, 0, 0);
     layout->setSpacing(6);
 
-    auto *title = new QLabel(QStringLiteral("Вход в аккаунт"), page);
+    auto *title = new QLabel(L(QStringLiteral("Вход в аккаунт")), page);
     title->setObjectName(QStringLiteral("AuthCardTitle"));
     layout->addWidget(title);
 
-    layout->addWidget(fieldLabel(QStringLiteral("Имя пользователя"), page));
+    layout->addWidget(fieldLabel(L(QStringLiteral("Имя пользователя")), page));
     m_loginUser = new QLineEdit(page);
     m_loginUser->setObjectName(QStringLiteral("AuthField"));
-    m_loginUser->setPlaceholderText(QStringLiteral("Ваше имя"));
+    m_loginUser->setPlaceholderText(L(QStringLiteral("Ваше имя")));
     m_loginUser->setMinimumHeight(34);
     layout->addWidget(m_loginUser);
 
-    layout->addWidget(fieldLabel(QStringLiteral("Пароль"), page));
+    layout->addWidget(fieldLabel(L(QStringLiteral("Пароль")), page));
     m_loginPass = new QLineEdit(page);
     m_loginPass->setObjectName(QStringLiteral("AuthField"));
-    m_loginPass->setPlaceholderText(QStringLiteral("Пароль"));
+    m_loginPass->setPlaceholderText(L(QStringLiteral("Пароль")));
     m_loginPass->setEchoMode(QLineEdit::Password);
     m_loginPass->setMinimumHeight(34);
     layout->addWidget(m_loginPass);
@@ -410,7 +439,7 @@ QWidget *AuthWindow::buildLoginForm()
     m_loginError->hide();
     layout->addWidget(m_loginError);
 
-    auto *submit = new QPushButton(QStringLiteral("Войти"), page);
+    auto *submit = new QPushButton(L(QStringLiteral("Войти")), page);
     submit->setObjectName(QStringLiteral("AuthGreen"));
     submit->setCursor(Qt::PointingHandCursor);
     submit->setMinimumHeight(38);
@@ -418,16 +447,16 @@ QWidget *AuthWindow::buildLoginForm()
     connect(submit, &QPushButton::clicked, this, &AuthWindow::submitLoginForm);
     connect(m_loginPass, &QLineEdit::returnPressed, this, &AuthWindow::submitLoginForm);
 
-    auto *forgot = new QPushButton(QStringLiteral("Забыли пароль?"), page);
+    auto *forgot = new QPushButton(L(QStringLiteral("Забыли пароль?")), page);
     forgot->setObjectName(QStringLiteral("AuthLinkDark"));
     forgot->setCursor(Qt::PointingHandCursor);
     layout->addWidget(forgot, 0, Qt::AlignLeft);
     connect(forgot, &QPushButton::clicked, this, [this] {
-        Dialogs::message(this, QStringLiteral("Восстановление пароля"),
-                         QStringLiteral("В этой сборке ещё нет сервера и восстановления по почте. Пароль хранится только на этом компьютере.\n\nЕсли пароль утерян, создайте новый аккаунт или войдите в демо-режим."));
+        Dialogs::message(this, L(QStringLiteral("Восстановление пароля")),
+                         L(QStringLiteral("В этой сборке ещё нет сервера и восстановления по почте. Пароль хранится только на этом компьютере.\n\nЕсли пароль утерян, создайте новый аккаунт или войдите в демо-режим.")));
     });
 
-    auto *hint = new QLabel(QStringLiteral("Нет аккаунта? Переключитесь на вкладку «Регистрация»."), page);
+    auto *hint = new QLabel(L(QStringLiteral("Нет аккаунта? Переключитесь на вкладку «Регистрация».")), page);
     hint->setObjectName(QStringLiteral("AuthCardSub"));
     hint->setWordWrap(true);
     layout->addWidget(hint);
@@ -472,7 +501,7 @@ void AuthWindow::submitRegistration()
     m_registerError->hide();
 
     if (m_regPass->text() != m_regConfirm->text()) {
-        showRegisterError(QStringLiteral("Пароли не совпадают"));
+        showRegisterError(L(QStringLiteral("Пароли не совпадают")));
         return;
     }
 
@@ -481,17 +510,17 @@ void AuthWindow::submitRegistration()
     const bool anyBirthday = (m_day && m_day->currentIndex() > 0) || (m_month && m_month->currentIndex() > 0)
         || (m_year && m_year->currentIndex() > 0);
     if (anyBirthday && !complete) {
-        showRegisterError(QStringLiteral("Заполните дату рождения полностью или оставьте все поля пустыми"));
+        showRegisterError(L(QStringLiteral("Заполните дату рождения полностью или оставьте все поля пустыми")));
         return;
     }
     if (complete && !birthday.isValid()) {
-        showRegisterError(QStringLiteral("Проверьте дату рождения"));
+        showRegisterError(L(QStringLiteral("Проверьте дату рождения")));
         return;
     }
 
     const QString gender = m_genderM && m_genderM->isChecked()
-        ? QStringLiteral("М")
-        : (m_genderF && m_genderF->isChecked() ? QStringLiteral("Ж") : QString());
+        ? L(QStringLiteral("М"))
+        : (m_genderF && m_genderF->isChecked() ? L(QStringLiteral("Ж")) : QString());
 
     QString error;
     if (!Store::instance().registerAccount(m_regUser->text(), m_regPass->text(), birthday, gender, &error)) {
@@ -560,6 +589,8 @@ void AuthWindow::showLoginError(const QString &text)
 
 void AuthWindow::prepareForShow()
 {
+    if (m_builtLanguage != I18n::instance().language())
+        retranslate();
     if (m_navUser)
         m_navUser->clear();
     if (m_navPass)

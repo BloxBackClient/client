@@ -1,4 +1,5 @@
 #include "Dialogs.h"
+#include "I18n.h"
 #include "Store.h"
 #include "Theme.h"
 #include "Widgets.h"
@@ -286,24 +287,24 @@ void robux(QWidget *parent)
     auto *icon = iconLabel(dialog, Glyph::Coin, Theme::palette().accent, 58);
     layout->addWidget(icon, 0, Qt::AlignHCenter);
 
-    auto *title = new QLabel(QStringLiteral("УПС!"), dialog);
+    auto *title = new QLabel(L(QStringLiteral("УПС!")), dialog);
     title->setObjectName(QStringLiteral("UpsTitle"));
     title->setAlignment(Qt::AlignCenter);
     layout->addWidget(title);
 
-    auto *body = new QLabel(QStringLiteral("Данная валюта пока что не поддерживается..."), dialog);
+    auto *body = new QLabel(L(QStringLiteral("Данная валюта пока что не поддерживается...")), dialog);
     body->setAlignment(Qt::AlignCenter);
     body->setWordWrap(true);
     body->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: bold;"));
     layout->addWidget(body);
 
-    auto *hint = new QLabel(QStringLiteral("Robux появятся в следующих сборках BloxBack. Пока что каталог и плейсы работают в демо-режиме."), dialog);
+    auto *hint = new QLabel(L(QStringLiteral("Robux появятся в следующих сборках BloxBack. Пока что каталог и плейсы работают в демо-режиме.")), dialog);
     hint->setObjectName(QStringLiteral("Muted"));
     hint->setWordWrap(true);
     hint->setAlignment(Qt::AlignCenter);
     layout->addWidget(hint);
 
-    auto *ok = dialogButton(QStringLiteral("Вернуться"), QStringLiteral("primary"), dialog);
+    auto *ok = dialogButton(L(QStringLiteral("Вернуться")), QStringLiteral("primary"), dialog);
     ok->setMinimumWidth(160);
     layout->addWidget(ok, 0, Qt::AlignHCenter);
     QObject::connect(ok, &QPushButton::clicked, dialog, &QDialog::accept);
@@ -313,7 +314,7 @@ void robux(QWidget *parent)
 
 bool demoIntro(QWidget *parent)
 {
-    QDialog *dialog = makeDialog(parent, QStringLiteral("Демо-плейс"), QSize(540, 0));
+    QDialog *dialog = makeDialog(parent, L(QStringLiteral("Демо-плейс")), QSize(540, 0));
     auto *layout = new QVBoxLayout(dialog);
     layout->setContentsMargins(24, 22, 24, 20);
     layout->setSpacing(12);
@@ -323,24 +324,24 @@ bool demoIntro(QWidget *parent)
     thumb->setBadge(QStringLiteral("DEMO"));
     layout->addWidget(thumb);
 
-    auto *title = new QLabel(QStringLiteral("Добро пожаловать в демо-плейс"), dialog);
+    auto *title = new QLabel(L(QStringLiteral("Добро пожаловать в демо-плейс")), dialog);
     title->setObjectName(QStringLiteral("H2"));
     layout->addWidget(title);
 
-    auto *body = new QLabel(QStringLiteral("BloxBack Demo Island — витрина клиента. Он уже добавлен в «Недавно играли» и отмечен значком DEMO. Внутри можно посмотреть демо-сцену, оценить плейс и понять, как будет выглядеть запуск игры."), dialog);
+    auto *body = new QLabel(L(QStringLiteral("BloxBack Demo Island — витрина клиента. Он уже добавлен в «Недавно играли» и отмечен значком DEMO. Внутри можно посмотреть демо-сцену, оценить плейс и понять, как будет выглядеть запуск игры.")), dialog);
     body->setWordWrap(true);
     body->setObjectName(QStringLiteral("Muted"));
     layout->addWidget(body);
 
-    auto *note = new QLabel(QStringLiteral("• Игровой движок пока не подключён.\n• Лайки, избранное и настройки сохраняются локально.\n• Все плейсы и предметы каталога — демонстрационные."), dialog);
+    auto *note = new QLabel(L(QStringLiteral("• Игровой движок пока не подключён.\n• Лайки, избранное и настройки сохраняются локально.\n• Все плейсы и предметы каталога — демонстрационные.")), dialog);
     note->setWordWrap(true);
     note->setStyleSheet(QStringLiteral("color: %1; font-size: 13px;").arg(Theme::palette().muted.name()));
     layout->addWidget(note);
 
     auto *buttons = new QHBoxLayout;
     buttons->addStretch(1);
-    auto *later = dialogButton(QStringLiteral("Позже"), QStringLiteral("ghost"), dialog);
-    auto *open = dialogButton(QStringLiteral("Открыть демо"), QStringLiteral("green"), dialog);
+    auto *later = dialogButton(L(QStringLiteral("Позже")), QStringLiteral("ghost"), dialog);
+    auto *open = dialogButton(L(QStringLiteral("Открыть демо")), QStringLiteral("green"), dialog);
     buttons->addWidget(later);
     buttons->addWidget(open);
     layout->addLayout(buttons);
@@ -400,11 +401,11 @@ void demoGame(QWidget *parent, const Place &place)
     auto *bottomLayout = new QHBoxLayout(bottom);
     bottomLayout->setContentsMargins(16, 0, 12, 0);
     bottomLayout->setSpacing(10);
-    auto *note = new QLabel(QStringLiteral("Игровой движок ещё не подключён. Это визуальная демо-сцена BloxBack · %1").arg(Store::versionLabel()), bottom);
+    auto *note = new QLabel(L(QStringLiteral("Игровой движок ещё не подключён. Это визуальная демо-сцена BloxBack · %1")).arg(Store::versionLabel()), bottom);
     note->setStyleSheet(QStringLiteral("color: #4A5A68; font-size: 12px;"));
     bottomLayout->addWidget(note);
     bottomLayout->addStretch(1);
-    auto *exit = new QPushButton(QStringLiteral("Выйти из демо"), bottom);
+    auto *exit = new QPushButton(L(QStringLiteral("Выйти из демо")), bottom);
     exit->setProperty("variant", QStringLiteral("ghost"));
     exit->setStyleSheet(QStringLiteral("QPushButton { background: #FFFFFF; color: #22313F; border: 1px solid #B9C5D1; border-radius: 3px; padding: 6px 12px; } QPushButton:hover { background: #E8EDF2; }"));
     exit->setCursor(Qt::PointingHandCursor);
@@ -426,15 +427,15 @@ void demoGame(QWidget *parent, const Place &place)
 
 void about(QWidget *parent)
 {
-    message(parent, QStringLiteral("О BloxBack"),
-            QStringLiteral("BloxBack — независимый клиент для общения, поиска плейсов и демонстрации интерфейса в стиле классических социальных игр.\n\nВерсия: %1\nСборка: %2\nЛицензия: GPL-3.0\n\nBloxBack не связан с Roblox Corporation. Все изображения, логотип и демонстрационные плейсы созданы для этого проекта.")
+    message(parent, L(QStringLiteral("О BloxBack")),
+            L(QStringLiteral("BloxBack — независимый клиент для общения, поиска плейсов и демонстрации интерфейса в стиле классических социальных игр.\n\nВерсия: %1\nСборка: %2\nЛицензия: GPL-3.0\n\nBloxBack не связан с Roblox Corporation. Все изображения, логотип и демонстрационные плейсы созданы для этого проекта."))
                 .arg(Store::version(), Store::versionLabel()));
 }
 
 void platforms(QWidget *parent)
 {
-    message(parent, QStringLiteral("Платформы"),
-            QStringLiteral("Windows 10/11 — портативная сборка x64.\n\nLinux — .deb для Linux Mint / Ubuntu и AppImage для CachyOS, Arch и других дистрибутивов.\n\nКлиент собран на C++/Qt без WebView. Текущая сборка: %1.")
+    message(parent, L(QStringLiteral("Платформы")),
+            L(QStringLiteral("Windows 10/11 — портативная сборка x64.\n\nLinux — .deb для Linux Mint / Ubuntu и AppImage для CachyOS, Arch и других дистрибутивов.\n\nКлиент собран на C++/Qt без WebView. Текущая сборка: %1."))
                 .arg(Store::versionLabel()));
 }
 
@@ -461,26 +462,26 @@ void person(QWidget *parent, const Person &person)
     top->addLayout(texts, 1);
     layout->addLayout(top);
 
-    auto *meta = new QLabel(QStringLiteral("Профиль в BloxBack · демонстрационные данные"), dialog);
+    auto *meta = new QLabel(L(QStringLiteral("Профиль в BloxBack · демонстрационные данные")), dialog);
     meta->setObjectName(QStringLiteral("Small"));
     layout->addWidget(meta);
 
     auto *buttons = new QHBoxLayout;
     buttons->addStretch(1);
-    auto *close = dialogButton(QStringLiteral("Закрыть"), QStringLiteral("ghost"), dialog);
+    auto *close = dialogButton(L(QStringLiteral("Закрыть")), QStringLiteral("ghost"), dialog);
     buttons->addWidget(close);
     QObject::connect(close, &QPushButton::clicked, dialog, &QDialog::accept);
 
     if (person.kind == QStringLiteral("friend")) {
-        auto *remove = dialogButton(QStringLiteral("Удалить из друзей"), QStringLiteral("danger"), dialog);
+        auto *remove = dialogButton(L(QStringLiteral("Удалить из друзей")), QStringLiteral("danger"), dialog);
         buttons->addWidget(remove);
         QObject::connect(remove, &QPushButton::clicked, dialog, [dialog, person] {
             Store::instance().removeFriend(person.id);
             dialog->accept();
         });
     } else if (person.kind == QStringLiteral("request")) {
-        auto *decline = dialogButton(QStringLiteral("Отклонить"), QStringLiteral("ghost"), dialog);
-        auto *accept = dialogButton(QStringLiteral("Принять"), QStringLiteral("green"), dialog);
+        auto *decline = dialogButton(L(QStringLiteral("Отклонить")), QStringLiteral("ghost"), dialog);
+        auto *accept = dialogButton(L(QStringLiteral("Принять")), QStringLiteral("green"), dialog);
         buttons->addWidget(decline);
         buttons->addWidget(accept);
         QObject::connect(decline, &QPushButton::clicked, dialog, [dialog, person] {
@@ -492,7 +493,7 @@ void person(QWidget *parent, const Person &person)
             dialog->accept();
         });
     } else if (person.kind == QStringLiteral("suggested")) {
-        auto *add = dialogButton(QStringLiteral("Добавить в друзья"), QStringLiteral("primary"), dialog);
+        auto *add = dialogButton(L(QStringLiteral("Добавить в друзья")), QStringLiteral("primary"), dialog);
         buttons->addWidget(add);
         QObject::connect(add, &QPushButton::clicked, dialog, [dialog, person] {
             Store::instance().addFriend(person.id);

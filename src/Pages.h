@@ -47,6 +47,8 @@ protected:
 
 private:
     QString m_filter = QStringLiteral("popular");
+    QString m_query;
+    QString m_genre;
 };
 
 class SearchPage : public PageBase
@@ -100,11 +102,72 @@ class CatalogPage : public PageBase
 public:
     explicit CatalogPage(QWidget *parent = nullptr);
 
+signals:
+    void notify(const QString &message);
+
 protected:
     void rebuild() override;
 
 private:
     QString m_filter = QStringLiteral("all");
+    QString m_query;
+};
+
+class MessagesPage : public PageBase
+{
+    Q_OBJECT
+public:
+    explicit MessagesPage(QWidget *parent = nullptr);
+
+    void openThreadFor(const QString &personId);
+
+protected:
+    void rebuild() override;
+
+private:
+    QString m_threadId;
+};
+
+class AvatarPage : public PageBase
+{
+    Q_OBJECT
+public:
+    explicit AvatarPage(QWidget *parent = nullptr);
+
+signals:
+    void notify(const QString &message);
+
+protected:
+    void rebuild() override;
+};
+
+class GroupsPage : public PageBase
+{
+    Q_OBJECT
+public:
+    explicit GroupsPage(QWidget *parent = nullptr);
+
+signals:
+    void notify(const QString &message);
+
+protected:
+    void rebuild() override;
+
+private:
+    QString m_query;
+};
+
+class NotificationsPage : public PageBase
+{
+    Q_OBJECT
+public:
+    explicit NotificationsPage(QWidget *parent = nullptr);
+
+signals:
+    void navigateTo(const QString &route, const QString &argument);
+
+protected:
+    void rebuild() override;
 };
 
 class DevelopPage : public PageBase
@@ -176,47 +239,5 @@ signals:
     void dataErased();
     void notify(const QString &message);
     void openProfile();
-
-protected:
-    void rebuild() override;
-
-private:
-    void updateColorButtons();
-    void saveProfile();
-    void changePassword();
-    void resetAllSettings();
-    void eraseData();
-    void refreshThemeChecks();
-
-    AvatarWidget *m_avatar = nullptr;
-    QLineEdit *m_display = nullptr;
-    QTextEdit *m_bio = nullptr;
-    QLabel *m_bioCount = nullptr;
-    QComboBox *m_face = nullptr;
-    QLabel *m_profileNote = nullptr;
-    QColor m_color;
-    QVector<QPushButton *> m_colorButtons;
-    QVector<QColor> m_colors;
-
-    QVector<QPair<QString, QPushButton *>> m_themeButtons;
-    QCheckBox *m_compact = nullptr;
-    QCheckBox *m_animations = nullptr;
-
-    QLineEdit *m_oldPassword = nullptr;
-    QLineEdit *m_newPassword = nullptr;
-    QLineEdit *m_newConfirm = nullptr;
-    QLabel *m_passwordNote = nullptr;
-
-    QComboBox *m_profilePrivacy = nullptr;
-    QComboBox *m_requestPrivacy = nullptr;
-    QComboBox *m_messagePrivacy = nullptr;
-    QCheckBox *m_showOnline = nullptr;
-    QCheckBox *m_searchable = nullptr;
-
-    QCheckBox *m_notifyFriends = nullptr;
-    QCheckBox *m_notifyActivity = nullptr;
-    QCheckBox *m_notifyNew = nullptr;
-    QCheckBox *m_sounds = nullptr;
-
-    QLabel *m_statusNote = nullptr;
+    void openAvatar();
 };

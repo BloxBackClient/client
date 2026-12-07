@@ -22,5 +22,6 @@
         <file>assets/fonts/SourceSans3-Semibold.ttf</file>
         <file>assets/fonts/SourceSans3-Bold.ttf</file>
         <file>assets/fonts/SourceSans3-It.ttf</file>
+        <file>assets/i18n/en.json</file>
     </qresource>
 </RCC>

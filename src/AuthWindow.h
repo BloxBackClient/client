@@ -18,6 +18,7 @@ public:
     explicit AuthWindow(QWidget *parent = nullptr);
 
     void prepareForShow();
+    void retranslate();
 
 signals:
     void authenticated();
@@ -64,4 +65,5 @@ private:
     QLineEdit *m_loginUser = nullptr;
     QLineEdit *m_loginPass = nullptr;
     QLabel *m_loginError = nullptr;
+    QString m_builtLanguage;
 };

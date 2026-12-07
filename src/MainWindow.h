@@ -19,6 +19,10 @@ class RobuxPage;
 class FriendsPage;
 class ProfilePage;
 class SettingsPage;
+class MessagesPage;
+class AvatarPage;
+class GroupsPage;
+class NotificationsPage;
 
 class MainWindow : public QMainWindow
 {
@@ -39,12 +43,14 @@ private:
     void performSearch(const QString &text);
     void applyTheme();
     void updateUserChrome();
-    void showNotifications();
+    void showUserMenu();
     void showDemoOnFirstRun();
     void showDemoIntro();
     void showToast(const QString &message);
     void playPlace(const QString &placeId);
     void updateToastPosition();
+    void updateNavBadges();
+    void rebuildUi();
 
     NavBar *m_nav = nullptr;
     QStackedWidget *m_stack = nullptr;
@@ -59,12 +65,18 @@ private:
     FriendsPage *m_friends = nullptr;
     ProfilePage *m_profile = nullptr;
     SettingsPage *m_settings = nullptr;
+    MessagesPage *m_messages = nullptr;
+    AvatarPage *m_avatar = nullptr;
+    GroupsPage *m_groups = nullptr;
+    NotificationsPage *m_notifications = nullptr;
 
     QLabel *m_toast = nullptr;
     QTimer *m_toastTimer = nullptr;
 
     QString m_route;
     QString m_placeReturn = QStringLiteral("home");
+    QString m_searchQuery;
     QString m_lastTheme;
     bool m_demoShown = false;
+    bool m_rebuilding = false;
 };

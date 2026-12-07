@@ -1,4 +1,5 @@
 #include "Widgets.h"
+#include "I18n.h"
 #include "Theme.h"
 
 #include <QDesktopServices>
@@ -245,6 +246,97 @@ void drawGlyph(QPainter &p, Glyph glyph, const QColor &color)
         p.drawPath(path);
         break;
     }
+    case Glyph::Envelope:
+        p.drawRoundedRect(QRectF(3.5, 5.5, 17, 13), 1.5, 1.5);
+        p.drawLine(QPointF(4.5, 7.0), QPointF(12, 13));
+        p.drawLine(QPointF(12, 13), QPointF(19.5, 7.0));
+        break;
+    case Glyph::Send: {
+        QPainterPath path;
+        path.moveTo(3.5, 12.0);
+        path.lineTo(20.5, 4.0);
+        path.lineTo(15.5, 20.5);
+        path.lineTo(12.0, 13.5);
+        path.closeSubpath();
+        p.drawPath(path);
+        p.drawLine(QPointF(12.0, 13.5), QPointF(20.5, 4.0));
+        break;
+    }
+    case Glyph::Shirt: {
+        QPainterPath path;
+        path.moveTo(9, 4.5);
+        path.lineTo(15, 4.5);
+        path.lineTo(20, 7.5);
+        path.lineTo(18, 11.5);
+        path.lineTo(16, 10.5);
+        path.lineTo(16, 20);
+        path.lineTo(8, 20);
+        path.lineTo(8, 10.5);
+        path.lineTo(6, 11.5);
+        path.lineTo(4, 7.5);
+        path.closeSubpath();
+        p.drawPath(path);
+        break;
+    }
+    case Glyph::Globe:
+        p.drawEllipse(QPointF(12, 12), 8.3, 8.3);
+        p.drawLine(QPointF(3.8, 12), QPointF(20.2, 12));
+        p.drawEllipse(QPointF(12, 12), 3.6, 8.3);
+        p.drawLine(QPointF(6.5, 7.0), QPointF(17.5, 7.0));
+        p.drawLine(QPointF(6.5, 17.0), QPointF(17.5, 17.0));
+        break;
+    case Glyph::Group:
+        p.drawEllipse(QPointF(8.0, 9.0), 2.8, 2.8);
+        p.drawEllipse(QPointF(16.0, 9.0), 2.8, 2.8);
+        p.drawEllipse(QPointF(12.0, 7.5), 3.0, 3.0);
+        p.drawArc(QRectF(3.5, 12.5, 8.5, 7.0), 0, 180 * 16);
+        p.drawArc(QRectF(12.0, 12.5, 8.5, 7.0), 0, 180 * 16);
+        break;
+    case Glyph::Calendar:
+        p.drawRoundedRect(QRectF(4, 6, 16, 14), 1.5, 1.5);
+        p.drawLine(QPointF(4, 10), QPointF(20, 10));
+        p.drawLine(QPointF(8, 3.5), QPointF(8, 7.5));
+        p.drawLine(QPointF(16, 3.5), QPointF(16, 7.5));
+        p.setBrush(color);
+        p.setPen(Qt::NoPen);
+        p.drawEllipse(QPointF(8.5, 14), 1, 1);
+        p.drawEllipse(QPointF(12, 14), 1, 1);
+        p.drawEllipse(QPointF(15.5, 14), 1, 1);
+        break;
+    case Glyph::Home: {
+        QPainterPath path;
+        path.moveTo(3.5, 11.5);
+        path.lineTo(12, 3.5);
+        path.lineTo(20.5, 11.5);
+        path.lineTo(18.5, 11.5);
+        path.lineTo(18.5, 20.0);
+        path.lineTo(14.0, 20.0);
+        path.lineTo(14.0, 14.0);
+        path.lineTo(10.0, 14.0);
+        path.lineTo(10.0, 20.0);
+        path.lineTo(5.5, 20.0);
+        path.lineTo(5.5, 11.5);
+        path.closeSubpath();
+        p.drawPath(path);
+        break;
+    }
+    case Glyph::Dots:
+        p.setBrush(color);
+        p.setPen(Qt::NoPen);
+        p.drawEllipse(QPointF(6.5, 12), 1.7, 1.7);
+        p.drawEllipse(QPointF(12.0, 12), 1.7, 1.7);
+        p.drawEllipse(QPointF(17.5, 12), 1.7, 1.7);
+        break;
+    case Glyph::UserPlus:
+        p.drawEllipse(QPointF(10, 8.5), 3.7, 3.7);
+        p.drawArc(QRectF(3.5, 13.5, 13.0, 8.0), 0, 180 * 16);
+        p.drawLine(QPointF(18.0, 9.5), QPointF(18.0, 16.5));
+        p.drawLine(QPointF(14.5, 13.0), QPointF(21.5, 13.0));
+        break;
+    case Glyph::ChevronRight:
+        p.drawLine(QPointF(9, 5), QPointF(16, 12));
+        p.drawLine(QPointF(16, 12), QPointF(9, 19));
+        break;
     }
 }
 
@@ -287,7 +379,8 @@ QIcon glyphIcon(Glyph glyph, const QColor &color, int size)
     return QIcon(glyphPixmap(glyph, color, size));
 }
 
-void paintAvatar(QPainter &p, const QRectF &rect, const QColor &color, const QString &face, bool online)
+void paintAvatar(QPainter &p, const QRectF &rect, const QColor &color, const QString &face,
+                 bool online, const QStringList &equipment)
 {
     if (rect.width() <= 1)
         return;
@@ -310,6 +403,18 @@ void paintAvatar(QPainter &p, const QRectF &rect, const QColor &color, const QSt
 
     QColor skin = Theme::blend(color, QColor("#FFFFFF"), 0.48);
     QColor dark = Theme::blend(color, QColor("#101820"), 0.62);
+
+    if (equipment.contains(QStringLiteral("jetpack")) && w > 24) {
+        p.setPen(QPen(QColor("#5E7183"), qMax(1.0, w * 0.014)));
+        p.setBrush(QColor("#8B9DAC"));
+        p.drawRoundedRect(QRectF(circle.left() + w * 0.18, circle.top() + w * 0.52, w * 0.075, w * 0.22), 3, 3);
+        p.drawRoundedRect(QRectF(circle.left() + w * 0.745, circle.top() + w * 0.52, w * 0.075, w * 0.22), 3, 3);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor("#6FC3EF"));
+        p.drawRoundedRect(QRectF(circle.left() + w * 0.195, circle.top() + w * 0.74, w * 0.035, w * 0.08), 2, 2);
+        p.drawRoundedRect(QRectF(circle.left() + w * 0.76, circle.top() + w * 0.74, w * 0.035, w * 0.08), 2, 2);
+    }
+
     p.setPen(QPen(Theme::blend(color, QColor("#101820"), 0.25), qMax(1.0, w * 0.014)));
     p.setBrush(skin);
     p.drawRoundedRect(head, w * 0.07, w * 0.07);
@@ -317,6 +422,48 @@ void paintAvatar(QPainter &p, const QRectF &rect, const QColor &color, const QSt
     p.drawRoundedRect(body, w * 0.06, w * 0.06);
     p.drawRoundedRect(armLeft, w * 0.03, w * 0.03);
     p.drawRoundedRect(armRight, w * 0.03, w * 0.03);
+
+    if (equipment.contains(QStringLiteral("cap")) && w > 22) {
+        p.setPen(QPen(QColor("#A61B12"), qMax(1.0, w * 0.012)));
+        p.setBrush(QColor("#DA291C"));
+        p.drawRoundedRect(QRectF(head.left() - w * 0.01, head.top() + head.height() * 0.08,
+                                 head.width() + w * 0.02, head.height() * 0.22), w * 0.05, w * 0.05);
+        p.drawRect(QRectF(head.left() + head.width() * 0.12, head.top() - w * 0.02,
+                          head.width() * 0.76, head.height() * 0.18));
+        p.setBrush(QColor("#A61B12"));
+        p.drawRoundedRect(QRectF(head.left() + head.width() * 0.72, head.top() + head.height() * 0.20,
+                                 head.width() * 0.40, head.height() * 0.09), 2, 2);
+    } else if (equipment.contains(QStringLiteral("crown")) && w > 22) {
+        QPainterPath crown;
+        crown.moveTo(head.left() + head.width() * 0.08, head.top() + head.height() * 0.02);
+        crown.lineTo(head.left() + head.width() * 0.22, head.top() - head.height() * 0.16);
+        crown.lineTo(head.left() + head.width() * 0.42, head.top() + head.height() * 0.02);
+        crown.lineTo(head.left() + head.width() * 0.58, head.top() - head.height() * 0.20);
+        crown.lineTo(head.left() + head.width() * 0.76, head.top() + head.height() * 0.02);
+        crown.lineTo(head.left() + head.width() * 0.92, head.top() - head.height() * 0.14);
+        crown.lineTo(head.left() + head.width() * 0.92, head.top() + head.height() * 0.20);
+        crown.lineTo(head.left() + head.width() * 0.08, head.top() + head.height() * 0.20);
+        crown.closeSubpath();
+        p.setPen(QPen(QColor("#B67A1D"), qMax(1.0, w * 0.012)));
+        p.setBrush(QColor("#E2A03F"));
+        p.drawPath(crown);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor("#6FC3EF"));
+        p.drawEllipse(QPointF(head.left() + head.width() * 0.50, head.top() + head.height() * 0.09), w * 0.018, w * 0.018);
+    }
+
+    if (equipment.contains(QStringLiteral("sword")) && w > 24) {
+        p.setPen(QPen(QColor("#2B3F52"), qMax(1.0, w * 0.014)));
+        p.setBrush(QColor("#C9D6E2"));
+        QPolygonF blade;
+        blade << QPointF(body.right() + w * 0.02, body.bottom() - w * 0.02)
+              << QPointF(body.right() + w * 0.10, body.bottom() - w * 0.05)
+              << QPointF(body.right() + w * 0.24, body.top() - w * 0.16)
+              << QPointF(body.right() + w * 0.19, body.top() - w * 0.22);
+        p.drawPolygon(blade);
+        p.setBrush(QColor("#3D6FA8"));
+        p.drawRoundedRect(QRectF(body.right() + w * 0.015, body.bottom() - w * 0.08, w * 0.12, w * 0.035), 2, 2);
+    }
 
     const qreal eyeY = head.top() + head.height() * 0.42;
     const qreal eyeR = qMax(0.8, w * 0.026);
@@ -365,13 +512,13 @@ void paintAvatar(QPainter &p, const QRectF &rect, const QColor &color, const QSt
     p.restore();
 }
 
-QPixmap avatarPixmap(const QColor &color, const QString &face, int size)
+QPixmap avatarPixmap(const QColor &color, const QString &face, int size, const QStringList &equipment)
 {
     QPixmap pm(size * 2, size * 2);
     pm.setDevicePixelRatio(2);
     pm.fill(Qt::transparent);
     QPainter p(&pm);
-    paintAvatar(p, QRectF(0, 0, size, size), color, face, false);
+    paintAvatar(p, QRectF(0, 0, size, size), color, face, false, equipment);
     return pm;
 }
 
@@ -380,12 +527,12 @@ QString formatCount(int value)
     if (value >= 1000000) {
         QString text = QString::number(value / 1000000.0, 'f', value >= 10000000 ? 0 : 1);
         text.replace('.', ',');
-        return text + QStringLiteral(" млн");
+        return text + L(QStringLiteral(" млн"));
     }
     if (value >= 1000) {
         QString text = QString::number(value / 1000.0, 'f', 1);
         text.replace('.', ',');
-        return text + QStringLiteral(" тыс.");
+        return text + L(QStringLiteral(" тыс."));
     }
     return QLocale(QLocale::Russian).toString(value);
 }
@@ -522,6 +669,12 @@ void AvatarWidget::setIdentity(const QColor &color, const QString &face)
     update();
 }
 
+void AvatarWidget::setEquipment(const QStringList &equipment)
+{
+    m_equipment = equipment;
+    update();
+}
+
 void AvatarWidget::setOnline(bool online)
 {
     m_online = online;
@@ -543,7 +696,7 @@ void AvatarWidget::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
     QPainter p(this);
-    paintAvatar(p, QRectF(rect()), m_color, m_face, m_online);
+    paintAvatar(p, QRectF(rect()), m_color, m_face, m_online, m_equipment);
 }
 
 PlaceCard::PlaceCard(const Place &place, bool compact, QWidget *parent)
@@ -578,7 +731,7 @@ PlaceCard::PlaceCard(const Place &place, bool compact, QWidget *parent)
     title->setMinimumWidth(10);
     contentLayout->addWidget(title);
 
-    auto *creator = new QLabel(QStringLiteral("от %1").arg(place.creator), content);
+    auto *creator = new QLabel(L(QStringLiteral("от %1")).arg(place.creator), content);
     creator->setObjectName(QStringLiteral("PlaceMeta"));
     creator->setToolTip(place.creator);
     contentLayout->addWidget(creator);
@@ -604,7 +757,7 @@ PlaceCard::PlaceCard(const Place &place, bool compact, QWidget *parent)
     m_likeButton->setCursor(Qt::PointingHandCursor);
     m_likeButton->setIcon(glyphIcon(Glyph::ThumbUp, paletteMuted(), 12));
     m_likeButton->setIconSize(QSize(12, 12));
-    m_likeButton->setToolTip(QStringLiteral("Нравится"));
+    m_likeButton->setToolTip(L(QStringLiteral("Нравится")));
     QFont voteFont(QStringLiteral("Source Sans 3"));
     voteFont.setPixelSize(11);
     m_likeButton->setFont(voteFont);
@@ -616,7 +769,7 @@ PlaceCard::PlaceCard(const Place &place, bool compact, QWidget *parent)
     m_dislikeButton->setCursor(Qt::PointingHandCursor);
     m_dislikeButton->setIcon(glyphIcon(Glyph::ThumbDown, paletteMuted(), 12));
     m_dislikeButton->setIconSize(QSize(12, 12));
-    m_dislikeButton->setToolTip(QStringLiteral("Не нравится"));
+    m_dislikeButton->setToolTip(L(QStringLiteral("Не нравится")));
     m_dislikeButton->setFont(voteFont);
     statsLayout->addWidget(m_dislikeButton);
 
@@ -651,8 +804,8 @@ void PlaceCard::refreshVotes()
     m_dislikeButton->setText(formatCount(store.dislikes(m_place.id)));
     m_likeButton->setChecked(store.myVote(m_place.id) > 0);
     m_dislikeButton->setChecked(store.myVote(m_place.id) < 0);
-    m_likeButton->setToolTip(QStringLiteral("Нравится · %1").arg(QLocale(QLocale::Russian).toString(store.likes(m_place.id))));
-    m_dislikeButton->setToolTip(QStringLiteral("Не нравится · %1").arg(QLocale(QLocale::Russian).toString(store.dislikes(m_place.id))));
+    m_likeButton->setToolTip(L(QStringLiteral("Нравится · %1")).arg(QLocale(QLocale::Russian).toString(store.likes(m_place.id))));
+    m_dislikeButton->setToolTip(L(QStringLiteral("Не нравится · %1")).arg(QLocale(QLocale::Russian).toString(store.dislikes(m_place.id))));
 }
 
 void PlaceCard::mouseReleaseEvent(QMouseEvent *event)
@@ -683,12 +836,12 @@ CatalogCard::CatalogCard(const CatalogItem &item, QWidget *parent)
     contentLayout->setContentsMargins(10, 8, 10, 10);
     contentLayout->setSpacing(3);
 
-    auto *name = new QLabel(item.name, content);
+    auto *name = new QLabel(L(item.name), content);
     name->setObjectName(QStringLiteral("PlaceTitle"));
-    name->setToolTip(item.name);
+    name->setToolTip(L(item.name));
     contentLayout->addWidget(name);
 
-    auto *creator = new QLabel(QStringLiteral("от %1").arg(item.creator), content);
+    auto *creator = new QLabel(L(QStringLiteral("от %1")).arg(L(item.creator)), content);
     creator->setObjectName(QStringLiteral("PlaceMeta"));
     contentLayout->addWidget(creator);
 
@@ -702,19 +855,41 @@ CatalogCard::CatalogCard(const CatalogItem &item, QWidget *parent)
     rowLayout->addWidget(price);
     rowLayout->addStretch(1);
 
-    auto *buy = new QPushButton(QStringLiteral("Купить"), row);
+    auto *buy = new QPushButton(L(QStringLiteral("Купить")), row);
     buy->setProperty("variant", QStringLiteral("green"));
     buy->setProperty("size", QStringLiteral("small"));
     buy->setCursor(Qt::PointingHandCursor);
-    buy->setToolTip(QStringLiteral("Robux пока не поддерживаются"));
+    buy->setToolTip(L(QStringLiteral("Robux пока не поддерживаются")));
     rowLayout->addWidget(buy);
     contentLayout->addWidget(row);
+
+    m_equipButton = new QPushButton(content);
+    m_equipButton->setProperty("size", QStringLiteral("small"));
+    m_equipButton->setCursor(Qt::PointingHandCursor);
+    contentLayout->addWidget(m_equipButton);
 
     layout->addWidget(content);
 
     connect(buy, &QPushButton::clicked, this, [this] {
         emit buyRequested(m_item.id);
     });
+    connect(m_equipButton, &QPushButton::clicked, this, [this] {
+        Store::instance().toggleEquip(m_item.id);
+    });
+    connect(&Store::instance(), &Store::equipmentChanged, this, &CatalogCard::refreshEquip);
+    refreshEquip();
+}
+
+void CatalogCard::refreshEquip()
+{
+    if (!m_equipButton)
+        return;
+    const bool equipped = Store::instance().isEquipped(m_item.id);
+    m_equipButton->setText(equipped ? L(QStringLiteral("Снять")) : L(QStringLiteral("Надеть")));
+    m_equipButton->setProperty("variant", equipped ? QStringLiteral("ghost") : QStringLiteral("primary"));
+    m_equipButton->style()->unpolish(m_equipButton);
+    m_equipButton->style()->polish(m_equipButton);
+    m_equipButton->update();
 }
 
 FriendTile::FriendTile(const Person &person, QWidget *parent)
@@ -746,8 +921,9 @@ FriendTile::FriendTile(const Person &person, QWidget *parent)
     auto *status = new QLabel(this);
     status->setObjectName(QStringLiteral("Tiny"));
     status->setAlignment(Qt::AlignCenter);
-    status->setText(metrics.elidedText(person.status, Qt::ElideRight, 122));
-    status->setToolTip(person.status);
+    const QString localizedStatus = L(person.status);
+    status->setText(metrics.elidedText(localizedStatus, Qt::ElideRight, 122));
+    status->setToolTip(localizedStatus);
     layout->addWidget(status);
 }
 
@@ -957,6 +1133,151 @@ void PageBase::rebuild()
 {
 }
 
+FeaturedCarousel::FeaturedCarousel(QWidget *parent)
+    : QFrame(parent)
+{
+    setObjectName(QStringLiteral("Card"));
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    m_thumb = new Thumbnail(QString(), this);
+    m_thumb->setFixedHeight(238);
+    m_thumb->setBadge(QStringLiteral("FEATURED"));
+    layout->addWidget(m_thumb);
+
+    auto *info = new QFrame(this);
+    info->setObjectName(QStringLiteral("HeroInfo"));
+    info->setStyleSheet(QStringLiteral("QFrame#HeroInfo { background: #1B2A38; border: none; border-top: 1px solid #101A24; }"));
+    auto *infoLayout = new QHBoxLayout(info);
+    infoLayout->setContentsMargins(16, 11, 14, 12);
+    infoLayout->setSpacing(14);
+
+    auto *texts = new QVBoxLayout;
+    texts->setSpacing(2);
+    m_title = new QLabel(info);
+    m_title->setObjectName(QStringLiteral("HeroTitle"));
+    texts->addWidget(m_title);
+    m_meta = new QLabel(info);
+    m_meta->setObjectName(QStringLiteral("HeroSub"));
+    texts->addWidget(m_meta);
+    m_desc = new QLabel(info);
+    m_desc->setObjectName(QStringLiteral("HeroSub"));
+    m_desc->setWordWrap(true);
+    m_desc->setMaximumWidth(640);
+    texts->addWidget(m_desc);
+    infoLayout->addLayout(texts, 1);
+
+    auto *right = new QVBoxLayout;
+    right->setSpacing(7);
+    m_open = makeButton(L(QStringLiteral("Открыть")), QStringLiteral("green"), info);
+    m_open->setProperty("size", QStringLiteral("large"));
+    right->addWidget(m_open);
+    connect(m_open, &QPushButton::clicked, this, [this] {
+        if (!m_places.isEmpty())
+            emit openPlace(m_places.at(m_index).id);
+    });
+
+    auto *controls = new QHBoxLayout;
+    controls->setSpacing(5);
+    auto *prev = new QPushButton(info);
+    prev->setFixedSize(25, 25);
+    prev->setCursor(Qt::PointingHandCursor);
+    prev->setIcon(glyphIcon(Glyph::ChevronLeft, QColor("#FFFFFF"), 13));
+    prev->setIconSize(QSize(13, 13));
+    prev->setStyleSheet(QStringLiteral("QPushButton { background: #2A3B4C; border: 1px solid #101A24; border-radius: 3px; } QPushButton:hover { background: #3A4D60; }"));
+    controls->addWidget(prev);
+    auto *next = new QPushButton(info);
+    next->setFixedSize(25, 25);
+    next->setCursor(Qt::PointingHandCursor);
+    next->setIcon(glyphIcon(Glyph::ChevronRight, QColor("#FFFFFF"), 13));
+    next->setIconSize(QSize(13, 13));
+    next->setStyleSheet(QStringLiteral("QPushButton { background: #2A3B4C; border: 1px solid #101A24; border-radius: 3px; } QPushButton:hover { background: #3A4D60; }"));
+    controls->addWidget(next);
+    m_dotsHost = new QWidget(info);
+    auto *dotsLayout = new QHBoxLayout(m_dotsHost);
+    dotsLayout->setContentsMargins(6, 0, 0, 0);
+    dotsLayout->setSpacing(4);
+    controls->addWidget(m_dotsHost);
+    controls->addStretch(1);
+    right->addLayout(controls);
+    infoLayout->addLayout(right, 0);
+    layout->addWidget(info);
+
+    connect(prev, &QPushButton::clicked, this, [this] {
+        if (m_places.isEmpty())
+            return;
+        showSlide((m_index - 1 + m_places.size()) % m_places.size());
+    });
+    connect(next, &QPushButton::clicked, this, [this] {
+        if (m_places.isEmpty())
+            return;
+        showSlide((m_index + 1) % m_places.size());
+    });
+
+    m_timer = new QTimer(this);
+    m_timer->setInterval(7000);
+    connect(m_timer, &QTimer::timeout, this, [this] {
+        if (m_places.size() > 1)
+            showSlide((m_index + 1) % m_places.size());
+    });
+}
+
+void FeaturedCarousel::setPlaces(const QVector<Place> &places)
+{
+    m_places = places.mid(0, 3);
+    m_index = 0;
+    rebuildDots();
+    if (!m_places.isEmpty())
+        showSlide(0);
+    if (m_places.size() > 1)
+        m_timer->start();
+    else
+        m_timer->stop();
+}
+
+void FeaturedCarousel::rebuildDots()
+{
+    if (!m_dotsHost)
+        return;
+    auto *layout = qobject_cast<QHBoxLayout *>(m_dotsHost->layout());
+    if (!layout)
+        return;
+    clearLayout(layout);
+    for (int i = 0; i < m_places.size(); ++i) {
+        auto *dot = new QPushButton(m_dotsHost);
+        dot->setFixedSize(9, 9);
+        dot->setCheckable(true);
+        dot->setCursor(Qt::PointingHandCursor);
+        dot->setStyleSheet(QStringLiteral("QPushButton { background: #6B7A88; border: none; border-radius: 4px; padding: 0; } QPushButton:checked { background: #00A651; }"));
+        layout->addWidget(dot);
+        connect(dot, &QPushButton::clicked, this, [this, i] {
+            showSlide(i);
+        });
+    }
+}
+
+void FeaturedCarousel::showSlide(int index)
+{
+    if (m_places.isEmpty())
+        return;
+    m_index = qBound(0, index, m_places.size() - 1);
+    const Place &place = m_places.at(m_index);
+    m_thumb->setImage(place.image);
+    m_title->setText(place.title);
+    m_meta->setText(L(QStringLiteral("%1 · %2 играют")).arg(L(place.genre), formatCount(place.playing)));
+    QString description = L(place.description);
+    if (description.size() > 150)
+        description = description.left(147) + QStringLiteral("...");
+    m_desc->setText(description);
+    if (m_dotsHost && m_dotsHost->layout()) {
+        for (int i = 0; i < m_dotsHost->layout()->count(); ++i) {
+            if (auto *button = qobject_cast<QPushButton *>(m_dotsHost->layout()->itemAt(i)->widget()))
+                button->setChecked(i == m_index);
+        }
+    }
+}
+
 NavBar::NavBar(QWidget *parent)
     : QFrame(parent)
 {
@@ -971,7 +1292,7 @@ NavBar::NavBar(QWidget *parent)
     home->setObjectName(QStringLiteral("IconButton"));
     home->setProperty("nav", true);
     home->setCursor(Qt::PointingHandCursor);
-    home->setToolTip(QStringLiteral("На главную"));
+    home->setToolTip(L(QStringLiteral("На главную")));
     home->setFixedSize(36, 36);
     home->setIcon(QIcon(logoMark(28)));
     home->setIconSize(QSize(28, 28));
@@ -984,7 +1305,7 @@ NavBar::NavBar(QWidget *parent)
 
     m_versionLabel = new QLabel(Store::versionLabel(), this);
     m_versionLabel->setObjectName(QStringLiteral("VersionBadge"));
-    m_versionLabel->setToolTip(QStringLiteral("Ранняя сборка клиента"));
+    m_versionLabel->setToolTip(L(QStringLiteral("Ранняя сборка клиента")));
     layout->addWidget(m_versionLabel);
     layout->addSpacing(6);
 
@@ -1012,7 +1333,7 @@ NavBar::NavBar(QWidget *parent)
 
     m_search = new QLineEdit(this);
     m_search->setObjectName(QStringLiteral("Search"));
-    m_search->setPlaceholderText(QStringLiteral("Поиск плейсов и друзей"));
+    m_search->setPlaceholderText(L(QStringLiteral("Поиск плейсов и друзей")));
     m_search->setClearButtonEnabled(true);
     m_search->setFixedWidth(210);
     m_search->setMinimumHeight(30);
@@ -1034,11 +1355,22 @@ NavBar::NavBar(QWidget *parent)
     });
     layout->addSpacing(4);
 
+    m_messagesButton = new QPushButton(this);
+    m_messagesButton->setObjectName(QStringLiteral("IconButton"));
+    m_messagesButton->setProperty("nav", true);
+    m_messagesButton->setCursor(Qt::PointingHandCursor);
+    m_messagesButton->setToolTip(L(QStringLiteral("Сообщения")));
+    m_messagesButton->setIcon(glyphIcon(Glyph::Envelope, Theme::palette().navText, 20));
+    m_messagesButton->setIconSize(QSize(20, 20));
+    m_messagesButton->setFixedSize(32, 32);
+    layout->addWidget(m_messagesButton);
+    connect(m_messagesButton, &QPushButton::clicked, this, &NavBar::messagesClicked);
+
     auto *friends = new QPushButton(this);
     friends->setObjectName(QStringLiteral("IconButton"));
     friends->setProperty("nav", true);
     friends->setCursor(Qt::PointingHandCursor);
-    friends->setToolTip(QStringLiteral("Друзья"));
+    friends->setToolTip(L(QStringLiteral("Друзья")));
     friends->setIcon(glyphIcon(Glyph::Friends, Theme::palette().navText, 20));
     friends->setIconSize(QSize(20, 20));
     friends->setFixedSize(32, 32);
@@ -1049,7 +1381,7 @@ NavBar::NavBar(QWidget *parent)
     m_bellButton->setObjectName(QStringLiteral("IconButton"));
     m_bellButton->setProperty("nav", true);
     m_bellButton->setCursor(Qt::PointingHandCursor);
-    m_bellButton->setToolTip(QStringLiteral("Уведомления"));
+    m_bellButton->setToolTip(L(QStringLiteral("Уведомления")));
     m_bellButton->setIcon(glyphIcon(Glyph::Bell, Theme::palette().navText, 20));
     m_bellButton->setIconSize(QSize(20, 20));
     m_bellButton->setFixedSize(32, 32);
@@ -1067,7 +1399,7 @@ NavBar::NavBar(QWidget *parent)
     auto *robux = new QPushButton(QStringLiteral("R$ 0"), this);
     robux->setObjectName(QStringLiteral("NavRobux"));
     robux->setCursor(Qt::PointingHandCursor);
-    robux->setToolTip(QStringLiteral("Robux пока не поддерживаются"));
+    robux->setToolTip(L(QStringLiteral("Robux пока не поддерживаются")));
     layout->addWidget(robux);
     connect(robux, &QPushButton::clicked, this, &NavBar::robuxClicked);
 
@@ -1075,7 +1407,7 @@ NavBar::NavBar(QWidget *parent)
     settings->setObjectName(QStringLiteral("IconButton"));
     settings->setProperty("nav", true);
     settings->setCursor(Qt::PointingHandCursor);
-    settings->setToolTip(QStringLiteral("Настройки"));
+    settings->setToolTip(L(QStringLiteral("Настройки")));
     settings->setIcon(glyphIcon(Glyph::Gear, Theme::palette().navText, 20));
     settings->setIconSize(QSize(20, 20));
     settings->setFixedSize(32, 32);
@@ -1083,16 +1415,62 @@ NavBar::NavBar(QWidget *parent)
     connect(settings, &QPushButton::clicked, this, &NavBar::settingsClicked);
 }
 
-void NavBar::setProfile(const QString &name, const QColor &color, const QString &face)
+void NavBar::setProfile(const QString &name, const QColor &color, const QString &face, const QStringList &equipment)
 {
     if (!m_userButton)
         return;
-    m_userButton->setIcon(QIcon(avatarPixmap(color, face, 26)));
+    m_userButton->setIcon(QIcon(avatarPixmap(color, face, 26, equipment)));
     QString shortName = name;
     if (shortName.size() > 16)
         shortName = shortName.left(14) + QStringLiteral("…");
     m_userButton->setText(QStringLiteral(" %1").arg(shortName));
-    m_userButton->setToolTip(QStringLiteral("Профиль: %1").arg(name));
+    m_userButton->setToolTip(L(QStringLiteral("Профиль: %1")).arg(name));
+}
+
+void NavBar::setMessageCount(int count)
+{
+    if (!m_messagesButton)
+        return;
+    QLabel *badge = m_messagesButton->findChild<QLabel *>(QStringLiteral("MessageBadge"));
+    if (count <= 0) {
+        if (badge)
+            badge->hide();
+        return;
+    }
+    if (!badge) {
+        badge = new QLabel(m_messagesButton);
+        badge->setObjectName(QStringLiteral("MessageBadge"));
+        badge->setStyleSheet(QStringLiteral("background: #E2231A; color: #FFFFFF; border-radius: 7px; padding: 1px 4px; font-size: 9px; font-weight: bold;"));
+        badge->setAttribute(Qt::WA_TransparentForMouseEvents);
+    }
+    badge->setText(count > 9 ? QStringLiteral("9+") : QString::number(count));
+    badge->adjustSize();
+    badge->move(m_messagesButton->width() - badge->width() - 1, 1);
+    badge->show();
+    badge->raise();
+}
+
+void NavBar::setNotificationCount(int count)
+{
+    if (!m_bellButton)
+        return;
+    QLabel *badge = m_bellButton->findChild<QLabel *>(QStringLiteral("UnreadBadge"));
+    if (count <= 0) {
+        if (badge)
+            badge->hide();
+        return;
+    }
+    if (!badge) {
+        badge = new QLabel(m_bellButton);
+        badge->setObjectName(QStringLiteral("UnreadBadge"));
+        badge->setStyleSheet(QStringLiteral("background: #E2231A; color: #FFFFFF; border-radius: 7px; padding: 1px 4px; font-size: 9px; font-weight: bold;"));
+        badge->setAttribute(Qt::WA_TransparentForMouseEvents);
+    }
+    badge->setText(count > 9 ? QStringLiteral("9+") : QString::number(count));
+    badge->adjustSize();
+    badge->move(m_bellButton->width() - badge->width() - 1, 1);
+    badge->show();
+    badge->raise();
 }
 
 void NavBar::setActive(const QString &route)
@@ -1103,22 +1481,7 @@ void NavBar::setActive(const QString &route)
 
 void NavBar::setUnread(bool unread)
 {
-    if (!m_bellButton)
-        return;
-    QLabel *dot = m_bellButton->findChild<QLabel *>(QStringLiteral("UnreadDot"));
-    if (unread) {
-        if (!dot) {
-            dot = new QLabel(m_bellButton);
-            dot->setObjectName(QStringLiteral("UnreadDot"));
-            dot->setFixedSize(8, 8);
-            dot->setStyleSheet(QStringLiteral("background: #D9534F; border-radius: 4px;"));
-            dot->move(20, 4);
-            dot->show();
-            dot->raise();
-        }
-    } else if (dot) {
-        dot->hide();
-    }
+    setNotificationCount(unread ? 1 : 0);
 }
 
 void NavBar::focusSearch()
@@ -1146,23 +1509,26 @@ QFrame *makeCard(QWidget *parent)
 QWidget *makeSectionHeader(const QString &title, const QString &actionText, QWidget *parent,
                            const std::function<void()> &onClick)
 {
-    auto *widget = new QWidget(parent);
-    auto *layout = new QHBoxLayout(widget);
-    layout->setContentsMargins(0, 0, 0, 0);
+    auto *bar = new QFrame(parent);
+    bar->setObjectName(QStringLiteral("SectionBar"));
+    bar->setFixedHeight(38);
+    auto *layout = new QHBoxLayout(bar);
+    layout->setContentsMargins(11, 0, 9, 0);
     layout->setSpacing(8);
 
-    auto *label = new QLabel(title, widget);
-    label->setObjectName(QStringLiteral("SectionTitle"));
+    auto *label = new QLabel(title, bar);
+    label->setObjectName(QStringLiteral("SectionBarTitle"));
     layout->addWidget(label);
     layout->addStretch(1);
 
     if (!actionText.isEmpty()) {
-        auto *action = makeLink(actionText, widget);
+        auto *action = makeLink(actionText, bar);
+        action->setStyleSheet(QStringLiteral("color: #FFFFFF; background: transparent; border: none; padding: 0; font-size: 12px;"));
         layout->addWidget(action);
         if (onClick)
-            QObject::connect(action, &QPushButton::clicked, widget, onClick);
+            QObject::connect(action, &QPushButton::clicked, bar, onClick);
     }
-    return widget;
+    return bar;
 }
 
 QWidget *makePageHeader(const QString &title, const QString &subtitle, QWidget *parent)

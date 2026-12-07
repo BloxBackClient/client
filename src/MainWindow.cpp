@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include "Dialogs.h"
+#include "I18n.h"
 #include "Pages.h"
 #include "Store.h"
 #include "Theme.h"
@@ -29,9 +30,16 @@ MainWindow::MainWindow(QWidget *parent)
     connectPages();
     updateUserChrome();
     navigate(QStringLiteral("home"));
+    updateNavBadges();
 
     connect(&Store::instance(), &Store::profileChanged, this, &MainWindow::updateUserChrome);
     connect(&Store::instance(), &Store::settingsChanged, this, &MainWindow::applyTheme);
+    connect(&Store::instance(), &Store::equipmentChanged, this, &MainWindow::updateUserChrome);
+    connect(&Store::instance(), &Store::messagesChanged, this, &MainWindow::updateNavBadges);
+    connect(&Store::instance(), &Store::notificationsChanged, this, &MainWindow::updateNavBadges);
+    connect(&I18n::instance(), &I18n::languageChanged, this, [this] {
+        QTimer::singleShot(0, this, &MainWindow::rebuildUi);
+    });
 
     m_toastTimer = new QTimer(this);
     m_toastTimer->setSingleShot(true);
@@ -72,6 +80,10 @@ void MainWindow::buildUi()
     m_friends = new FriendsPage(m_stack);
     m_profile = new ProfilePage(m_stack);
     m_settings = new SettingsPage(m_stack);
+    m_messages = new MessagesPage(m_stack);
+    m_avatar = new AvatarPage(m_stack);
+    m_groups = new GroupsPage(m_stack);
+    m_notifications = new NotificationsPage(m_stack);
 
     m_stack->addWidget(m_home);
     m_stack->addWidget(m_games);
@@ -83,6 +95,10 @@ void MainWindow::buildUi()
     m_stack->addWidget(m_friends);
     m_stack->addWidget(m_profile);
     m_stack->addWidget(m_settings);
+    m_stack->addWidget(m_messages);
+    m_stack->addWidget(m_avatar);
+    m_stack->addWidget(m_groups);
+    m_stack->addWidget(m_notifications);
     layout->addWidget(m_stack, 1);
 
     setCentralWidget(root);
@@ -97,9 +113,7 @@ void MainWindow::connectPages()
         navigate(route);
     });
     connect(m_nav, &NavBar::searchChanged, this, &MainWindow::performSearch);
-    connect(m_nav, &NavBar::profileClicked, this, [this] {
-        navigate(QStringLiteral("profile"));
-    });
+    connect(m_nav, &NavBar::profileClicked, this, &MainWindow::showUserMenu);
     connect(m_nav, &NavBar::settingsClicked, this, [this] {
         navigate(QStringLiteral("settings"));
     });
@@ -109,7 +123,12 @@ void MainWindow::connectPages()
     connect(m_nav, &NavBar::robuxClicked, this, [this] {
         navigate(QStringLiteral("robux"));
     });
-    connect(m_nav, &NavBar::notificationsClicked, this, &MainWindow::showNotifications);
+    connect(m_nav, &NavBar::notificationsClicked, this, [this] {
+        navigate(QStringLiteral("notifications"));
+    });
+    connect(m_nav, &NavBar::messagesClicked, this, [this] {
+        navigate(QStringLiteral("messages"));
+    });
 
     connect(m_home, &HomePage::openPlace, this, [this](const QString &id) {
         navigate(QStringLiteral("place"), id);
@@ -169,6 +188,16 @@ void MainWindow::connectPages()
     connect(m_settings, &SettingsPage::openProfile, this, [this] {
         navigate(QStringLiteral("profile"));
     });
+    connect(m_settings, &SettingsPage::openAvatar, this, [this] {
+        navigate(QStringLiteral("avatar"));
+    });
+
+    connect(m_catalog, &CatalogPage::notify, this, &MainWindow::showToast);
+    connect(m_avatar, &AvatarPage::notify, this, &MainWindow::showToast);
+    connect(m_groups, &GroupsPage::notify, this, &MainWindow::showToast);
+    connect(m_notifications, &NotificationsPage::navigateTo, this, [this](const QString &route, const QString &argument) {
+        navigate(route, argument);
+    });
 }
 
 void MainWindow::navigate(const QString &route, const QString &argument)
@@ -223,6 +252,29 @@ void MainWindow::navigate(const QString &route, const QString &argument)
         m_settings->refreshPage();
         m_stack->setCurrentWidget(m_settings);
         m_route = QStringLiteral("settings");
+    } else if (route == QStringLiteral("messages")) {
+        m_nav->setActive(QString());
+        if (!argument.isEmpty())
+            m_messages->openThreadFor(argument);
+        else
+            m_messages->refreshPage();
+        m_stack->setCurrentWidget(m_messages);
+        m_route = QStringLiteral("messages");
+    } else if (route == QStringLiteral("avatar")) {
+        m_nav->setActive(QString());
+        m_avatar->refreshPage();
+        m_stack->setCurrentWidget(m_avatar);
+        m_route = QStringLiteral("avatar");
+    } else if (route == QStringLiteral("groups")) {
+        m_nav->setActive(QString());
+        m_groups->refreshPage();
+        m_stack->setCurrentWidget(m_groups);
+        m_route = QStringLiteral("groups");
+    } else if (route == QStringLiteral("notifications")) {
+        m_nav->setActive(QString());
+        m_notifications->refreshPage();
+        m_stack->setCurrentWidget(m_notifications);
+        m_route = QStringLiteral("notifications");
     } else if (route == QStringLiteral("search")) {
         m_nav->setActive(QString());
         m_search->search(argument);
@@ -240,6 +292,7 @@ void MainWindow::performSearch(const QString &text)
             navigate(QStringLiteral("home"));
         return;
     }
+    m_searchQuery = text;
     m_nav->setActive(QString());
     m_search->search(text);
     m_stack->setCurrentWidget(m_search);
@@ -269,25 +322,102 @@ void MainWindow::updateUserChrome()
         return;
     const UserProfile &profile = Store::instance().profile();
     const QString name = profile.displayName.isEmpty() ? profile.username : profile.displayName;
-    m_nav->setProfile(name, profile.avatarColor, profile.face);
+    m_nav->setProfile(name, profile.avatarColor, profile.face, Store::instance().equippedItems());
 }
 
-void MainWindow::showNotifications()
+void MainWindow::updateNavBadges()
+{
+    if (!m_nav)
+        return;
+    m_nav->setMessageCount(Store::instance().unreadMessages());
+    m_nav->setNotificationCount(Store::instance().unreadNotifications());
+}
+
+void MainWindow::showUserMenu()
 {
     QMenu menu(this);
-    for (const auto &notification : Store::instance().notifications()) {
-        QAction *action = menu.addAction(notification.title);
-        connect(action, &QAction::triggered, this, [this, notification] {
-            navigate(notification.route, notification.arg);
-        });
-    }
+    QAction *profile = menu.addAction(L(QStringLiteral("Мой профиль")));
+    connect(profile, &QAction::triggered, this, [this] { navigate(QStringLiteral("profile")); });
+
+    QAction *avatar = menu.addAction(L(QStringLiteral("Avatar")));
+    connect(avatar, &QAction::triggered, this, [this] { navigate(QStringLiteral("avatar")); });
+
+    QAction *messages = menu.addAction(L(QStringLiteral("Сообщения")));
+    connect(messages, &QAction::triggered, this, [this] { navigate(QStringLiteral("messages")); });
+
+    QAction *groups = menu.addAction(L(QStringLiteral("Группы")));
+    connect(groups, &QAction::triggered, this, [this] { navigate(QStringLiteral("groups")); });
+
     menu.addSeparator();
-    QAction *settings = menu.addAction(QStringLiteral("Настройки уведомлений"));
-    connect(settings, &QAction::triggered, this, [this] {
-        navigate(QStringLiteral("settings"));
+    QMenu *language = menu.addMenu(L(QStringLiteral("Язык")));
+    QAction *russian = language->addAction(L(QStringLiteral("Русский")));
+    QAction *english = language->addAction(QStringLiteral("English"));
+    russian->setCheckable(true);
+    english->setCheckable(true);
+    russian->setChecked(!I18n::instance().isEnglish());
+    english->setChecked(I18n::instance().isEnglish());
+    connect(russian, &QAction::triggered, this, [] { Store::instance().setLanguage(QStringLiteral("ru")); });
+    connect(english, &QAction::triggered, this, [] { Store::instance().setLanguage(QStringLiteral("en")); });
+
+    menu.addSeparator();
+    QAction *settings = menu.addAction(L(QStringLiteral("Настройки")));
+    connect(settings, &QAction::triggered, this, [this] { navigate(QStringLiteral("settings")); });
+
+    QAction *logout = menu.addAction(L(QStringLiteral("Выйти из аккаунта")));
+    connect(logout, &QAction::triggered, this, [this] {
+        if (Dialogs::confirm(this, L(QStringLiteral("Выйти из аккаунта?")),
+                             L(QStringLiteral("Вы вернётесь на экран входа. Локальные данные профиля сохранятся.")),
+                             L(QStringLiteral("Выйти")))) {
+            Store::instance().logout();
+            emit loggedOut();
+        }
     });
-    m_nav->setUnread(false);
     menu.exec(QCursor::pos());
+}
+
+void MainWindow::rebuildUi()
+{
+    if (m_rebuilding)
+        return;
+    m_rebuilding = true;
+
+    const QString route = m_route;
+    QString argument;
+    if (route == QStringLiteral("place") && m_place)
+        argument = m_place->placeId();
+    else if (route == QStringLiteral("search"))
+        argument = m_searchQuery;
+
+    if (m_toast)
+        m_toast->hide();
+    if (QWidget *old = takeCentralWidget())
+        old->deleteLater();
+
+    m_nav = nullptr;
+    m_stack = nullptr;
+    m_home = nullptr;
+    m_games = nullptr;
+    m_search = nullptr;
+    m_place = nullptr;
+    m_catalog = nullptr;
+    m_develop = nullptr;
+    m_robux = nullptr;
+    m_friends = nullptr;
+    m_profile = nullptr;
+    m_settings = nullptr;
+    m_messages = nullptr;
+    m_avatar = nullptr;
+    m_groups = nullptr;
+    m_notifications = nullptr;
+
+    buildUi();
+    connectPages();
+    updateUserChrome();
+    updateNavBadges();
+    navigate(route.isEmpty() ? QStringLiteral("home") : route, argument);
+    if (m_toast)
+        m_toast->raise();
+    m_rebuilding = false;
 }
 
 void MainWindow::showDemoOnFirstRun()
@@ -318,8 +448,8 @@ void MainWindow::playPlace(const QString &placeId)
     if (place.demo) {
         Dialogs::demoGame(this, place);
     } else {
-        Dialogs::message(this, QStringLiteral("Запуск плейса"),
-                         QStringLiteral("В %1 доступен только демо-плейс: игровой движок ещё не подключён.\n\nОткройте BloxBack Demo Island, чтобы посмотреть демонстрационную сцену.").arg(Store::versionLabel()));
+        Dialogs::message(this, L(QStringLiteral("Запуск плейса")),
+                         L(QStringLiteral("В %1 доступен только демо-плейс: игровой движок ещё не подключён.\n\nОткройте BloxBack Demo Island, чтобы посмотреть демонстрационную сцену.")).arg(Store::versionLabel()));
     }
 }
 

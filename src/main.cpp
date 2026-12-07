@@ -1,4 +1,5 @@
 #include "AuthWindow.h"
+#include "I18n.h"
 #include "MainWindow.h"
 #include "Store.h"
 #include "Theme.h"
@@ -47,6 +48,7 @@ int main(int argc, char *argv[])
 
     loadFonts();
     Store::instance().init();
+    I18n::instance().setLanguage(Store::instance().language());
     Theme::setCurrentId(Store::instance().theme());
 
     app.setStyleSheet(Theme::styleSheet());

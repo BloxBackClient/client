@@ -45,13 +45,24 @@ enum class Glyph
     Star,
     Logout,
     Camera,
-    Moon
+    Moon,
+    Envelope,
+    Send,
+    Shirt,
+    Globe,
+    Group,
+    Calendar,
+    Home,
+    Dots,
+    UserPlus,
+    ChevronRight
 };
 
 QPixmap glyphPixmap(Glyph glyph, const QColor &color, int size);
 QIcon glyphIcon(Glyph glyph, const QColor &color, int size);
-QPixmap avatarPixmap(const QColor &color, const QString &face, int size);
-void paintAvatar(QPainter &painter, const QRectF &rect, const QColor &color, const QString &face, bool online);
+QPixmap avatarPixmap(const QColor &color, const QString &face, int size, const QStringList &equipment = {});
+void paintAvatar(QPainter &painter, const QRectF &rect, const QColor &color, const QString &face,
+                 bool online, const QStringList &equipment = {});
 QString formatCount(int value);
 QString formatPrice(int value);
 
@@ -84,6 +95,7 @@ public:
     explicit AvatarWidget(const QColor &color, const QString &face, int diameter = 40, QWidget *parent = nullptr);
 
     void setIdentity(const QColor &color, const QString &face);
+    void setEquipment(const QStringList &equipment);
     void setOnline(bool online);
     void setDiameter(int diameter);
 
@@ -95,6 +107,7 @@ protected:
 private:
     QColor m_color;
     QString m_face;
+    QStringList m_equipment;
     int m_diameter = 40;
     bool m_online = false;
 };
@@ -131,7 +144,10 @@ signals:
     void buyRequested(const QString &itemId);
 
 private:
+    void refreshEquip();
+
     CatalogItem m_item;
+    QPushButton *m_equipButton = nullptr;
 };
 
 class FriendTile : public QFrame
@@ -198,15 +214,43 @@ private:
     QVBoxLayout *m_body = nullptr;
 };
 
+class FeaturedCarousel : public QFrame
+{
+    Q_OBJECT
+public:
+    explicit FeaturedCarousel(QWidget *parent = nullptr);
+
+    void setPlaces(const QVector<Place> &places);
+
+signals:
+    void openPlace(const QString &placeId);
+
+private:
+    void showSlide(int index);
+    void rebuildDots();
+
+    QVector<Place> m_places;
+    int m_index = 0;
+    Thumbnail *m_thumb = nullptr;
+    QLabel *m_title = nullptr;
+    QLabel *m_meta = nullptr;
+    QLabel *m_desc = nullptr;
+    QPushButton *m_open = nullptr;
+    QWidget *m_dotsHost = nullptr;
+    QTimer *m_timer = nullptr;
+};
+
 class NavBar : public QFrame
 {
     Q_OBJECT
 public:
     explicit NavBar(QWidget *parent = nullptr);
 
-    void setProfile(const QString &name, const QColor &color, const QString &face);
+    void setProfile(const QString &name, const QColor &color, const QString &face, const QStringList &equipment = {});
     void setActive(const QString &route);
     void setUnread(bool unread);
+    void setMessageCount(int count);
+    void setNotificationCount(int count);
     void focusSearch();
 
 protected:
@@ -221,12 +265,14 @@ signals:
     void friendsClicked();
     void robuxClicked();
     void notificationsClicked();
+    void messagesClicked();
 
 private:
     QLineEdit *m_search = nullptr;
     QLabel *m_versionLabel = nullptr;
     QPushButton *m_userButton = nullptr;
     QPushButton *m_bellButton = nullptr;
+    QPushButton *m_messagesButton = nullptr;
     QHash<QString, QPushButton *> m_links;
     QTimer *m_searchTimer = nullptr;
 };

@@ -1,10 +1,15 @@
 #include "Pages.h"
 #include "Dialogs.h"
+#include "I18n.h"
 #include "Theme.h"
+#include "Widgets.h"
 
 #include <QApplication>
 #include <QButtonGroup>
 #include <QClipboard>
+#include <QComboBox>
+#include <QDesktopServices>
+#include <QUrl>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -87,8 +92,8 @@ QString percentText(int likes, int dislikes)
 {
     const int total = likes + dislikes;
     if (total <= 0)
-        return QStringLiteral("Пока нет оценок");
-    return QStringLiteral("%1% положительных оценок").arg(qRound(likes * 100.0 / total));
+        return L(QStringLiteral("Пока нет оценок"));
+    return L(QStringLiteral("%1% положительных оценок")).arg(qRound(likes * 100.0 / total));
 }
 } // namespace
 
@@ -98,6 +103,8 @@ HomePage::HomePage(QWidget *parent)
     connect(&Store::instance(), &Store::profileChanged, this, [this] { scheduleRefresh(); });
     connect(&Store::instance(), &Store::friendsChanged, this, [this] { scheduleRefresh(); });
     connect(&Store::instance(), &Store::settingsChanged, this, [this] { scheduleRefresh(); });
+    connect(&Store::instance(), &Store::eventsChanged, this, [this] { scheduleRefresh(); });
+    connect(&Store::instance(), &Store::equipmentChanged, this, [this] { scheduleRefresh(); });
     refreshPage();
 }
 
@@ -110,23 +117,24 @@ void HomePage::rebuild()
 
     auto *greeting = makeCard(this);
     auto *greetingLayout = new QHBoxLayout(greeting);
-    greetingLayout->setContentsMargins(20, 18, 20, 18);
-    greetingLayout->setSpacing(16);
+    greetingLayout->setContentsMargins(16, 12, 16, 12);
+    greetingLayout->setSpacing(12);
 
-    auto *avatar = new AvatarWidget(profile.avatarColor, profile.face, 78, greeting);
+    auto *avatar = new AvatarWidget(profile.avatarColor, profile.face, 54, greeting);
+    avatar->setEquipment(store.equippedItems());
     avatar->setOnline(true);
     greetingLayout->addWidget(avatar);
 
     auto *greetingText = new QVBoxLayout;
-    greetingText->setSpacing(3);
-    auto *hello = new QLabel(QStringLiteral("Привет, %1!").arg(profile.displayName), greeting);
-    hello->setObjectName(QStringLiteral("H1"));
+    greetingText->setSpacing(1);
+    auto *hello = new QLabel(L(QStringLiteral("Привет, %1!")).arg(profile.displayName), greeting);
+    hello->setObjectName(QStringLiteral("H2"));
     hello->setTextFormat(Qt::PlainText);
     greetingText->addWidget(hello);
-    auto *welcome = new QLabel(QStringLiteral("Добро пожаловать в BloxBack — клиент в раннем доступе."), greeting);
+    auto *welcome = new QLabel(L(QStringLiteral("Добро пожаловать в BloxBack — клиент в раннем доступе.")), greeting);
     welcome->setObjectName(QStringLiteral("Muted"));
     greetingText->addWidget(welcome);
-    auto *meta = new QLabel(QStringLiteral("Друзей: %1 · В избранном: %2 · Сборка: %3")
+    auto *meta = new QLabel(L(QStringLiteral("Друзей: %1 · В избранном: %2 · %3"))
                                 .arg(store.friends().size())
                                 .arg(store.favoritesCount())
                                 .arg(Store::versionLabel()),
@@ -135,7 +143,7 @@ void HomePage::rebuild()
     greetingText->addWidget(meta);
     greetingLayout->addLayout(greetingText, 1);
 
-    auto *profileButton = makeButton(QStringLiteral("Мой профиль"), QStringLiteral("ghost"), greeting);
+    auto *profileButton = makeButton(L(QStringLiteral("Мой профиль")), QStringLiteral("ghost"), greeting);
     greetingLayout->addWidget(profileButton, 0, Qt::AlignVCenter);
     connect(profileButton, &QPushButton::clicked, this, &HomePage::openProfile);
     view->addWidget(greeting);
@@ -143,126 +151,239 @@ void HomePage::rebuild()
     auto *demo = new QFrame(this);
     demo->setObjectName(QStringLiteral("DemoBanner"));
     auto *demoLayout = new QHBoxLayout(demo);
-    demoLayout->setContentsMargins(16, 12, 16, 12);
-    demoLayout->setSpacing(12);
-
+    demoLayout->setContentsMargins(14, 9, 14, 9);
+    demoLayout->setSpacing(10);
     auto *demoIcon = new QLabel(demo);
-    demoIcon->setPixmap(glyphPixmap(Glyph::Star, Theme::palette().accent, 24));
-    demoIcon->setFixedSize(24, 24);
+    demoIcon->setPixmap(glyphPixmap(Glyph::Star, Theme::palette().accent, 20));
+    demoIcon->setFixedSize(20, 20);
     demoLayout->addWidget(demoIcon);
-
     auto *demoText = new QVBoxLayout;
-    demoText->setSpacing(1);
-    auto *demoTitle = new QLabel(QStringLiteral("Демо-плейс уже внутри"), demo);
-    demoTitle->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 15px;"));
+    demoText->setSpacing(0);
+    auto *demoTitle = new QLabel(L(QStringLiteral("Демо-плейс уже внутри")), demo);
+    demoTitle->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 14px;"));
     demoText->addWidget(demoTitle);
-    auto *demoSub = new QLabel(QStringLiteral("BloxBack Demo Island — витрина клиента. Посмотрите демо-сцену и оцените плейс."), demo);
-    demoSub->setObjectName(QStringLiteral("Muted"));
+    auto *demoSub = new QLabel(L(QStringLiteral("BloxBack Demo Island — витрина клиента. Посмотрите демо-сцену и оцените плейс.")), demo);
+    demoSub->setObjectName(QStringLiteral("Small"));
     demoSub->setWordWrap(true);
     demoText->addWidget(demoSub);
     demoLayout->addLayout(demoText, 1);
-
-    auto *demoInfo = makeButton(QStringLiteral("Подробнее"), QStringLiteral("ghost"), demo);
+    auto *demoInfo = makeButton(L(QStringLiteral("Подробнее")), QStringLiteral("ghost"), demo);
     demoInfo->setProperty("size", QStringLiteral("small"));
     demoLayout->addWidget(demoInfo);
     connect(demoInfo, &QPushButton::clicked, this, &HomePage::demoInfo);
-
-    auto *demoOpen = makeButton(QStringLiteral("Открыть демо"), QStringLiteral("primary"), demo);
+    auto *demoOpen = makeButton(L(QStringLiteral("Открыть демо")), QStringLiteral("primary"), demo);
     demoOpen->setProperty("size", QStringLiteral("small"));
     demoLayout->addWidget(demoOpen);
-    connect(demoOpen, &QPushButton::clicked, this, [this] {
-        emit openPlace(QStringLiteral("demo"));
-    });
+    connect(demoOpen, &QPushButton::clicked, this, [this] { emit openPlace(QStringLiteral("demo")); });
     view->addWidget(demo);
 
-    const auto friends = store.friends();
-    view->addWidget(makeSectionHeader(QStringLiteral("Друзья (%1)").arg(friends.size()),
-                                      QStringLiteral("Все"), this, [this] {
-                                          emit openFriends();
-                                      }));
+    auto *columnsHost = new QWidget(this);
+    auto *columns = new QHBoxLayout(columnsHost);
+    columns->setContentsMargins(0, 0, 0, 0);
+    columns->setSpacing(14);
 
-    if (friends.isEmpty()) {
-        view->addWidget(emptyState(QStringLiteral("Здесь появятся ваши друзья. Пока список пуст."), this));
-    } else {
-        auto *rowWidget = new QWidget(this);
-        auto *row = new QHBoxLayout(rowWidget);
-        row->setContentsMargins(0, 0, 0, 0);
-        row->setSpacing(12);
-        int count = 0;
-        for (const auto &person : friends) {
-            if (count++ >= 5)
-                break;
-            auto *tile = new FriendTile(person, rowWidget);
-            connect(tile, &FriendTile::clicked, this, [this, person] {
-                Dialogs::person(this, person);
-            });
-            row->addWidget(tile);
-        }
-        row->addStretch(1);
-        view->addWidget(rowWidget);
-    }
+    auto *mainColumn = new QVBoxLayout;
+    mainColumn->setSpacing(12);
 
-    view->addWidget(makeSectionHeader(QStringLiteral("Недавно играли"), QString(), this));
+    auto *carousel = new FeaturedCarousel(columnsHost);
+    QVector<Place> featured;
+    for (const QString &id : {QStringLiteral("demo"), QStringLiteral("bunny"), QStringLiteral("city")})
+        featured.append(store.place(id));
+    carousel->setPlaces(featured);
+    connect(carousel, &FeaturedCarousel::openPlace, this, [this](const QString &id) { emit openPlace(id); });
+    mainColumn->addWidget(carousel);
+
+    mainColumn->addWidget(makeSectionHeader(L(QStringLiteral("Недавно играли")), QString(), this));
     const QStringList recentIds = {QStringLiteral("demo"), QStringLiteral("obby"), QStringLiteral("kart"),
                                    QStringLiteral("city"), QStringLiteral("bunny"), QStringLiteral("prison")};
     QVector<Place> recent;
     for (const QString &id : recentIds)
         recent.append(store.place(id));
-    view->addWidget(placeGrid(recent, this, [this](const QString &id) {
+    mainColumn->addWidget(placeGrid(recent.mid(0, 4), this, [this](const QString &id) {
         emit openPlace(id);
+    }, true));
+
+    mainColumn->addWidget(makeSectionHeader(L(QStringLiteral("Популярно сейчас")), L(QStringLiteral("Все игры")), this, [this] {
+        emit openGames();
     }));
+    mainColumn->addWidget(placeGrid(store.sortedPlaces(QStringLiteral("popular")).mid(0, 6), this, [this](const QString &id) {
+        emit openPlace(id);
+    }, true));
 
     if (store.setting(QStringLiteral("showActivity"), true).toBool()) {
-        view->addWidget(makeSectionHeader(QStringLiteral("Активность друзей"), QStringLiteral("Все"), this, [this] {
+        mainColumn->addWidget(makeSectionHeader(L(QStringLiteral("Активность друзей")), L(QStringLiteral("Все")), this, [this] {
             emit openFriends();
         }));
-
-        auto *activityWidget = new QWidget(this);
+        auto *activityWidget = new QWidget(columnsHost);
         auto *activityLayout = new QHBoxLayout(activityWidget);
         activityLayout->setContentsMargins(0, 0, 0, 0);
-        activityLayout->setSpacing(12);
+        activityLayout->setSpacing(9);
         int count = 0;
         for (const auto &entry : store.activity()) {
-            if (count++ >= 4)
+            if (count++ >= 3)
                 break;
             const Place place = store.place(entry.placeId);
             auto *card = new QFrame(activityWidget);
             card->setObjectName(QStringLiteral("CardAlt"));
             auto *layout = new QHBoxLayout(card);
-            layout->setContentsMargins(12, 10, 12, 10);
-            layout->setSpacing(9);
-
-            auto *avatar = new AvatarWidget(entry.color, entry.face, 36, card);
-            layout->addWidget(avatar);
-
+            layout->setContentsMargins(9, 8, 9, 8);
+            layout->setSpacing(8);
+            auto *entryAvatar = new AvatarWidget(entry.color, entry.face, 32, card);
+            layout->addWidget(entryAvatar);
             auto *texts = new QVBoxLayout;
-            texts->setSpacing(1);
-            auto *headline = new QLabel(QStringLiteral("%1 %2").arg(entry.friendName, entry.action), card);
-            headline->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 12px;"));
+            texts->setSpacing(0);
+            auto *headline = new QLabel(QStringLiteral("%1 %2").arg(entry.friendName, L(entry.action)), card);
+            headline->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 11px;"));
             texts->addWidget(headline);
             auto *placeName = new QLabel(place.title, card);
-            placeName->setObjectName(QStringLiteral("Small"));
+            placeName->setObjectName(QStringLiteral("Tiny"));
             texts->addWidget(placeName);
-            auto *time = new QLabel(entry.time, card);
+            auto *time = new QLabel(L(entry.time), card);
             time->setObjectName(QStringLiteral("Tiny"));
             texts->addWidget(time);
             layout->addLayout(texts, 1);
-
-            auto *thumb = new Thumbnail(place.image, card);
-            thumb->setFixedSize(84, 48);
-            layout->addWidget(thumb);
             activityLayout->addWidget(card, 1);
         }
-        activityLayout->addStretch(1);
-        view->addWidget(activityWidget);
+        mainColumn->addWidget(activityWidget);
     }
+    columns->addLayout(mainColumn, 1);
 
-    view->addWidget(makeSectionHeader(QStringLiteral("Популярно сейчас"), QStringLiteral("Все игры"), this, [this] {
-        emit openGames();
-    }));
-    view->addWidget(placeGrid(store.sortedPlaces(QStringLiteral("popular")).mid(0, 6), this, [this](const QString &id) {
-        emit openPlace(id);
-    }));
+    auto *rail = new QWidget(columnsHost);
+    rail->setFixedWidth(300);
+    auto *railLayout = new QVBoxLayout(rail);
+    railLayout->setContentsMargins(0, 0, 0, 0);
+    railLayout->setSpacing(12);
+
+    auto *profileCard = makeCard(rail);
+    auto *profileLayout = new QVBoxLayout(profileCard);
+    profileLayout->setContentsMargins(14, 13, 14, 13);
+    profileLayout->setSpacing(7);
+    auto *profileAvatar = new AvatarWidget(profile.avatarColor, profile.face, 64, profileCard);
+    profileAvatar->setEquipment(store.equippedItems());
+    profileLayout->addWidget(profileAvatar, 0, Qt::AlignHCenter);
+    auto *profileName = new QLabel(profile.displayName, profileCard);
+    profileName->setObjectName(QStringLiteral("H3"));
+    profileName->setAlignment(Qt::AlignHCenter);
+    profileName->setTextFormat(Qt::PlainText);
+    profileLayout->addWidget(profileName);
+    auto *profileHandle = new QLabel(QStringLiteral("@%1").arg(profile.username), profileCard);
+    profileHandle->setObjectName(QStringLiteral("Small"));
+    profileHandle->setAlignment(Qt::AlignHCenter);
+    profileLayout->addWidget(profileHandle);
+    auto *profileStats = new QLabel(L(QStringLiteral("Друзей: %1 · Плейсов: 1")).arg(store.friends().size()), profileCard);
+    profileStats->setObjectName(QStringLiteral("Tiny"));
+    profileStats->setAlignment(Qt::AlignHCenter);
+    profileLayout->addWidget(profileStats);
+    auto *profileOpen = makeButton(L(QStringLiteral("Открыть профиль")), QStringLiteral("primary"), profileCard);
+    profileOpen->setProperty("size", QStringLiteral("small"));
+    profileLayout->addWidget(profileOpen);
+    connect(profileOpen, &QPushButton::clicked, this, &HomePage::openProfile);
+    railLayout->addWidget(profileCard);
+
+    auto *friendsCard = new QFrame(rail);
+    friendsCard->setObjectName(QStringLiteral("RailCard"));
+    auto *friendsLayout = new QVBoxLayout(friendsCard);
+    friendsLayout->setContentsMargins(0, 0, 0, 8);
+    friendsLayout->setSpacing(0);
+    auto *friendsBar = new QLabel(L(QStringLiteral("Друзья онлайн")), friendsCard);
+    friendsBar->setObjectName(QStringLiteral("SectionBarTitle"));
+    friendsBar->setStyleSheet(QStringLiteral("background: #2F7EC4; color: #FFFFFF; padding: 8px 10px; font-weight: bold;"));
+    friendsLayout->addWidget(friendsBar);
+    int onlineShown = 0;
+    for (const auto &person : store.friends()) {
+        if (onlineShown++ >= 4)
+            break;
+        auto *row = new QWidget(friendsCard);
+        auto *rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(10, 6, 10, 6);
+        rowLayout->setSpacing(7);
+        auto *personAvatar = new AvatarWidget(person.color, person.face, 30, row);
+        personAvatar->setOnline(person.online);
+        rowLayout->addWidget(personAvatar);
+        auto *texts = new QVBoxLayout;
+        texts->setSpacing(0);
+        auto *personName = new QLabel(person.name, row);
+        personName->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 12px;"));
+        personName->setTextFormat(Qt::PlainText);
+        texts->addWidget(personName);
+        auto *personStatus = new QLabel(L(person.status), row);
+        personStatus->setObjectName(QStringLiteral("Tiny"));
+        texts->addWidget(personStatus);
+        rowLayout->addLayout(texts, 1);
+        friendsLayout->addWidget(row);
+    }
+    auto *allFriends = makeLink(L(QStringLiteral("Все друзья")), friendsCard);
+    allFriends->setContentsMargins(10, 0, 10, 0);
+    connect(allFriends, &QPushButton::clicked, this, &HomePage::openFriends);
+    friendsLayout->addWidget(allFriends);
+    railLayout->addWidget(friendsCard);
+
+    auto *eventsCard = new QFrame(rail);
+    eventsCard->setObjectName(QStringLiteral("RailCard"));
+    auto *eventsLayout = new QVBoxLayout(eventsCard);
+    eventsLayout->setContentsMargins(10, 9, 10, 10);
+    eventsLayout->setSpacing(7);
+    auto *eventsTitle = new QLabel(L(QStringLiteral("События")), eventsCard);
+    eventsTitle->setObjectName(QStringLiteral("H3"));
+    eventsLayout->addWidget(eventsTitle);
+    for (const auto &event : store.events()) {
+        auto *eventRow = new QFrame(eventsCard);
+        eventRow->setObjectName(QStringLiteral("CardAlt"));
+        auto *eventLayout = new QHBoxLayout(eventRow);
+        eventLayout->setContentsMargins(8, 6, 8, 6);
+        eventLayout->setSpacing(8);
+        auto *date = new QLabel(QStringLiteral("%1\n%2").arg(L(event.date), event.time), eventRow);
+        date->setAlignment(Qt::AlignCenter);
+        date->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 11px; color: %1;").arg(Theme::palette().primary.name()));
+        date->setFixedWidth(48);
+        eventLayout->addWidget(date);
+        auto *eventTexts = new QVBoxLayout;
+        eventTexts->setSpacing(0);
+        auto *eventTitle = new QLabel(L(event.title), eventRow);
+        eventTitle->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 12px;"));
+        eventTexts->addWidget(eventTitle);
+        auto *eventDesc = new QLabel(L(event.description), eventRow);
+        eventDesc->setObjectName(QStringLiteral("Tiny"));
+        eventDesc->setWordWrap(true);
+        eventTexts->addWidget(eventDesc);
+        eventLayout->addLayout(eventTexts, 1);
+        auto *rsvp = makeButton(event.attending ? L(QStringLiteral("Отписаться")) : L(QStringLiteral("Пойду")),
+                                event.attending ? QStringLiteral("ghost") : QStringLiteral("green"), eventRow);
+        rsvp->setProperty("size", QStringLiteral("small"));
+        eventLayout->addWidget(rsvp, 0, Qt::AlignTop);
+        connect(rsvp, &QPushButton::clicked, this, [id = event.id] {
+            Store::instance().toggleEvent(id);
+        });
+        eventsLayout->addWidget(eventRow);
+    }
+    railLayout->addWidget(eventsCard);
+
+    auto *news = new QFrame(rail);
+    news->setObjectName(QStringLiteral("RailCard"));
+    auto *newsLayout = new QVBoxLayout(news);
+    newsLayout->setContentsMargins(12, 10, 12, 12);
+    newsLayout->setSpacing(5);
+    auto *newsTitle = new QLabel(QStringLiteral("BloxBack"), news);
+    newsTitle->setObjectName(QStringLiteral("H3"));
+    newsLayout->addWidget(newsTitle);
+    auto *newsText = new QLabel(L(QStringLiteral("PRERELEASE BUILD v1 · C++/Qt, без WebView. Сообщество и сборки — на GitHub и в Discord.")), news);
+    newsText->setObjectName(QStringLiteral("Small"));
+    newsText->setWordWrap(true);
+    newsLayout->addWidget(newsText);
+    auto *newsLinks = new QHBoxLayout;
+    auto *git = makeLink(QStringLiteral("GitHub"), news);
+    auto *disc = makeLink(QStringLiteral("Discord"), news);
+    newsLinks->addWidget(git);
+    newsLinks->addWidget(disc);
+    newsLinks->addStretch(1);
+    newsLayout->addLayout(newsLinks);
+    connect(git, &QPushButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/BloxBackClient"))); });
+    connect(disc, &QPushButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://discord.gg/v8KVnBwMy"))); });
+    railLayout->addWidget(news);
+    railLayout->addStretch(1);
+
+    columns->addWidget(rail, 0);
+    view->addWidget(columnsHost);
     addFooter(view, this);
 }
 
@@ -285,8 +406,50 @@ void GamesPage::rebuild()
     Store &store = Store::instance();
 
     view->addWidget(makePageHeader(QStringLiteral("Games"),
-                                   QStringLiteral("Каталог плейсов BloxBack. Все данные и обложки — демонстрационные."),
+                                   L(QStringLiteral("Каталог плейсов BloxBack. Все данные и обложки — демонстрационные.")),
                                    this));
+
+    auto *tools = new QWidget(this);
+    auto *toolsLayout = new QHBoxLayout(tools);
+    toolsLayout->setContentsMargins(0, 0, 0, 0);
+    toolsLayout->setSpacing(8);
+
+    auto *search = new QLineEdit(tools);
+    search->setPlaceholderText(L(QStringLiteral("Поиск по названию или автору")));
+    search->setText(m_query);
+    search->setFixedWidth(300);
+    search->setClearButtonEnabled(true);
+    search->addAction(glyphIcon(Glyph::Search, Theme::palette().muted, 15), QLineEdit::LeadingPosition);
+    toolsLayout->addWidget(search);
+    auto *find = makeButton(L(QStringLiteral("Найти")), QStringLiteral("primary"), tools);
+    toolsLayout->addWidget(find);
+
+    auto *genre = new QComboBox(tools);
+    genre->addItem(L(QStringLiteral("Все жанры")), QString());
+    QStringList genres;
+    for (const auto &place : store.places()) {
+        if (!genres.contains(place.genre))
+            genres.append(place.genre);
+    }
+    for (const QString &value : genres)
+        genre->addItem(L(value), value);
+    const int genreIndex = genre->findData(m_genre);
+    if (genreIndex >= 0)
+        genre->setCurrentIndex(genreIndex);
+    toolsLayout->addWidget(genre);
+    toolsLayout->addStretch(1);
+    view->addWidget(tools);
+
+    auto applySearch = [this, search] {
+        m_query = search->text();
+        QTimer::singleShot(0, this, [this] { refreshPage(); });
+    };
+    connect(find, &QPushButton::clicked, this, applySearch);
+    connect(search, &QLineEdit::returnPressed, this, applySearch);
+    connect(genre, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged), this, [this, genre](int) {
+        m_genre = genre->currentData().toString();
+        QTimer::singleShot(0, this, [this] { refreshPage(); });
+    });
 
     auto *filters = new QWidget(this);
     auto *filterLayout = new QHBoxLayout(filters);
@@ -294,11 +457,11 @@ void GamesPage::rebuild()
     filterLayout->setSpacing(8);
 
     const QVector<QPair<QString, QString>> items = {
-        {QStringLiteral("all"), QStringLiteral("Все")},
-        {QStringLiteral("popular"), QStringLiteral("Популярное")},
-        {QStringLiteral("top"), QStringLiteral("Топ рейтинг")},
-        {QStringLiteral("new"), QStringLiteral("Новое")},
-        {QStringLiteral("demo"), QStringLiteral("Демо")}
+        {QStringLiteral("all"), L(QStringLiteral("Все"))},
+        {QStringLiteral("popular"), L(QStringLiteral("Популярное"))},
+        {QStringLiteral("top"), L(QStringLiteral("Топ рейтинг"))},
+        {QStringLiteral("new"), L(QStringLiteral("Новое"))},
+        {QStringLiteral("demo"), L(QStringLiteral("Демо"))}
     };
 
     auto *group = new QButtonGroup(filters);
@@ -315,15 +478,30 @@ void GamesPage::rebuild()
     filterLayout->addStretch(1);
     view->addWidget(filters);
 
-    const QVector<Place> places = store.sortedPlaces(m_filter);
-    auto *count = new QLabel(QStringLiteral("Найдено плейсов: %1").arg(places.size()), this);
+    QVector<Place> places = store.sortedPlaces(m_filter);
+    QVector<Place> filtered;
+    const QString query = m_query.trimmed();
+    for (const auto &place : places) {
+        if (!m_genre.isEmpty() && place.genre != m_genre)
+            continue;
+        if (!query.isEmpty()
+            && !place.title.contains(query, Qt::CaseInsensitive)
+            && !place.creator.contains(query, Qt::CaseInsensitive)
+            && !L(place.genre).contains(query, Qt::CaseInsensitive)
+            && !L(place.description).contains(query, Qt::CaseInsensitive)) {
+            continue;
+        }
+        filtered.append(place);
+    }
+
+    auto *count = new QLabel(L(QStringLiteral("Найдено плейсов: %1")).arg(filtered.size()), this);
     count->setObjectName(QStringLiteral("Muted"));
     view->addWidget(count);
 
-    if (places.isEmpty())
-        view->addWidget(emptyState(QStringLiteral("В этой подборке пока нет плейсов."), this));
+    if (filtered.isEmpty())
+        view->addWidget(emptyState(L(QStringLiteral("В этой подборке пока нет плейсов.")), this));
     else
-        view->addWidget(placeGrid(places, this, [this](const QString &id) {
+        view->addWidget(placeGrid(filtered, this, [this](const QString &id) {
             emit openPlace(id);
         }));
 
@@ -350,26 +528,26 @@ void SearchPage::rebuild()
     Store &store = Store::instance();
 
     const QString query = m_query.trimmed();
-    view->addWidget(makePageHeader(QStringLiteral("Поиск"),
-                                   query.isEmpty() ? QStringLiteral("Все плейсы и люди BloxBack")
-                                                   : QStringLiteral("Результаты по запросу «%1»").arg(query),
+    view->addWidget(makePageHeader(L(QStringLiteral("Поиск")),
+                                   query.isEmpty() ? L(QStringLiteral("Все плейсы и люди BloxBack"))
+                                                   : L(QStringLiteral("Результаты по запросу «%1»")).arg(query),
                                    this));
 
     QVector<Place> places = query.isEmpty() ? store.places() : store.searchPlaces(query);
     QVector<Person> people = query.isEmpty() ? store.allPeople() : store.searchPeople(query);
 
-    view->addWidget(makeSectionHeader(QStringLiteral("Плейсы (%1)").arg(places.size()), QString(), this));
+    view->addWidget(makeSectionHeader(L(QStringLiteral("Плейсы (%1)")).arg(places.size()), QString(), this));
     if (places.isEmpty()) {
-        view->addWidget(emptyState(QStringLiteral("Плейсы не найдены. Попробуйте другое название, жанр или автора."), this));
+        view->addWidget(emptyState(L(QStringLiteral("Плейсы не найдены. Попробуйте другое название, жанр или автора.")), this));
     } else {
         view->addWidget(placeGrid(places.mid(0, 6), this, [this](const QString &id) {
             emit openPlace(id);
         }));
     }
 
-    view->addWidget(makeSectionHeader(QStringLiteral("Друзья и люди (%1)").arg(people.size()), QString(), this));
+    view->addWidget(makeSectionHeader(L(QStringLiteral("Друзья и люди (%1)")).arg(people.size()), QString(), this));
     if (people.isEmpty()) {
-        view->addWidget(emptyState(QStringLiteral("Никого не нашли. Проверьте написание имени."), this));
+        view->addWidget(emptyState(L(QStringLiteral("Никого не нашли. Проверьте написание имени.")), this));
     } else {
         for (const auto &person : people) {
             auto *row = new QFrame(this);
@@ -388,12 +566,12 @@ void SearchPage::rebuild()
             name->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 14px;"));
             name->setTextFormat(Qt::PlainText);
             texts->addWidget(name);
-            auto *status = new QLabel(person.status, row);
+            auto *status = new QLabel(L(person.status), row);
             status->setObjectName(QStringLiteral("Small"));
             texts->addWidget(status);
             layout->addLayout(texts, 1);
 
-            auto *openProfile = makeButton(QStringLiteral("Профиль"), QStringLiteral("ghost"), row);
+            auto *openProfile = makeButton(L(QStringLiteral("Профиль")), QStringLiteral("ghost"), row);
             openProfile->setProperty("size", QStringLiteral("small"));
             layout->addWidget(openProfile);
             connect(openProfile, &QPushButton::clicked, this, [this, person] {
@@ -401,14 +579,14 @@ void SearchPage::rebuild()
             });
 
             if (person.kind == QStringLiteral("suggested")) {
-                auto *add = makeButton(QStringLiteral("Добавить"), QStringLiteral("primary"), row);
+                auto *add = makeButton(L(QStringLiteral("Добавить")), QStringLiteral("primary"), row);
                 add->setProperty("size", QStringLiteral("small"));
                 layout->addWidget(add);
                 connect(add, &QPushButton::clicked, this, [person] {
                     Store::instance().addFriend(person.id);
                 });
             } else if (person.kind == QStringLiteral("request")) {
-                auto *accept = makeButton(QStringLiteral("Принять"), QStringLiteral("green"), row);
+                auto *accept = makeButton(L(QStringLiteral("Принять")), QStringLiteral("green"), row);
                 accept->setProperty("size", QStringLiteral("small"));
                 layout->addWidget(accept);
                 connect(accept, &QPushButton::clicked, this, [person] {
@@ -431,8 +609,8 @@ PlacePage::PlacePage(QWidget *parent)
     });
     connect(&Store::instance(), &Store::favoritesChanged, this, [this](const QString &id) {
         if (id == m_placeId && m_favoriteButton)
-            m_favoriteButton->setText(Store::instance().isFavorite(m_placeId) ? QStringLiteral("В избранном")
-                                                                            : QStringLiteral("В избранное"));
+            m_favoriteButton->setText(Store::instance().isFavorite(m_placeId) ? L(QStringLiteral("В избранном"))
+                                                                            : L(QStringLiteral("В избранное")));
     });
     refreshPage();
 }
@@ -472,14 +650,14 @@ void PlacePage::rebuild()
     Store &store = Store::instance();
     const Place place = store.place(m_placeId);
 
-    auto *back = makeButton(QStringLiteral("Назад"), QStringLiteral("ghost"), this);
+    auto *back = makeButton(L(QStringLiteral("Назад")), QStringLiteral("ghost"), this);
     back->setIcon(glyphIcon(Glyph::ChevronLeft, Theme::palette().muted, 14));
     back->setIconSize(QSize(14, 14));
     connect(back, &QPushButton::clicked, this, &PlacePage::backRequested);
     view->addWidget(back, 0, Qt::AlignLeft);
 
     if (place.id.isEmpty()) {
-        view->addWidget(emptyState(QStringLiteral("Плейс не найден. Вернитесь в Games и выберите другой."), this));
+        view->addWidget(emptyState(L(QStringLiteral("Плейс не найден. Вернитесь в Games и выберите другой.")), this));
         addFooter(view, this);
         return;
     }
@@ -509,7 +687,7 @@ void PlacePage::rebuild()
         demoPill->setObjectName(QStringLiteral("DemoPill"));
         pills->addWidget(demoPill);
     }
-    auto *genrePill = new QLabel(place.genre, info);
+    auto *genrePill = new QLabel(L(place.genre), info);
     genrePill->setObjectName(QStringLiteral("Badge"));
     pills->addWidget(genrePill);
     pills->addStretch(1);
@@ -520,7 +698,7 @@ void PlacePage::rebuild()
     title->setWordWrap(true);
     infoLayout->addWidget(title);
 
-    auto *creator = new QLabel(QStringLiteral("от %1").arg(place.creator), info);
+    auto *creator = new QLabel(L(QStringLiteral("от %1")).arg(place.creator), info);
     creator->setObjectName(QStringLiteral("Muted"));
     infoLayout->addWidget(creator);
 
@@ -532,7 +710,7 @@ void PlacePage::rebuild()
     m_likeButton->setCursor(Qt::PointingHandCursor);
     m_likeButton->setIcon(glyphIcon(Glyph::ThumbUp, Theme::palette().muted, 14));
     m_likeButton->setIconSize(QSize(14, 14));
-    m_likeButton->setToolTip(QStringLiteral("Нравится"));
+    m_likeButton->setToolTip(L(QStringLiteral("Нравится")));
     votes->addWidget(m_likeButton);
     connect(m_likeButton, &QPushButton::clicked, this, [this] {
         Store::instance().vote(m_placeId, 1);
@@ -544,7 +722,7 @@ void PlacePage::rebuild()
     m_dislikeButton->setCursor(Qt::PointingHandCursor);
     m_dislikeButton->setIcon(glyphIcon(Glyph::ThumbDown, Theme::palette().muted, 14));
     m_dislikeButton->setIconSize(QSize(14, 14));
-    m_dislikeButton->setToolTip(QStringLiteral("Не нравится"));
+    m_dislikeButton->setToolTip(L(QStringLiteral("Не нравится")));
     votes->addWidget(m_dislikeButton);
     connect(m_dislikeButton, &QPushButton::clicked, this, [this] {
         Store::instance().vote(m_placeId, -1);
@@ -572,13 +750,13 @@ void PlacePage::rebuild()
         val->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         stats->addWidget(val, row, 1);
     };
-    addStat(0, QStringLiteral("Играют сейчас"), QString::number(place.playing));
-    addStat(1, QStringLiteral("Всего посещений"), formatCount(place.visits));
-    addStat(2, QStringLiteral("В избранном"), formatCount(place.favorites));
-    addStat(3, QStringLiteral("Обновлено"), place.updated);
+    addStat(0, L(QStringLiteral("Играют сейчас")), QString::number(place.playing));
+    addStat(1, L(QStringLiteral("Всего посещений")), formatCount(place.visits));
+    addStat(2, L(QStringLiteral("В избранном")), formatCount(place.favorites));
+    addStat(3, L(QStringLiteral("Обновлено")), L(place.updated));
     infoLayout->addLayout(stats);
 
-    auto *play = makeButton(QStringLiteral("Играть"), QStringLiteral("green"), info);
+    auto *play = makeButton(L(QStringLiteral("Играть")), QStringLiteral("green"), info);
     play->setProperty("size", QStringLiteral("large"));
     play->setIcon(glyphIcon(Glyph::Play, QColor("#FFFFFF"), 16));
     play->setIconSize(QSize(16, 16));
@@ -589,8 +767,8 @@ void PlacePage::rebuild()
 
     auto *secondary = new QHBoxLayout;
     secondary->setSpacing(6);
-    m_favoriteButton = makeButton(store.isFavorite(place.id) ? QStringLiteral("В избранном")
-                                                             : QStringLiteral("В избранное"),
+    m_favoriteButton = makeButton(store.isFavorite(place.id) ? L(QStringLiteral("В избранном"))
+                                                             : L(QStringLiteral("В избранное")),
                                   QStringLiteral("ghost"), info);
     m_favoriteButton->setIcon(glyphIcon(Glyph::Heart, Theme::palette().muted, 14));
     m_favoriteButton->setIconSize(QSize(14, 14));
@@ -598,22 +776,22 @@ void PlacePage::rebuild()
     connect(m_favoriteButton, &QPushButton::clicked, this, [this] {
         const bool wasFavorite = Store::instance().isFavorite(m_placeId);
         Store::instance().toggleFavorite(m_placeId);
-        emit notify(wasFavorite ? QStringLiteral("Убрано из избранного") : QStringLiteral("Добавлено в избранное"));
+        emit notify(wasFavorite ? L(QStringLiteral("Убрано из избранного")) : L(QStringLiteral("Добавлено в избранное")));
     });
 
-    auto *share = makeButton(QStringLiteral("Поделиться"), QStringLiteral("ghost"), info);
+    auto *share = makeButton(L(QStringLiteral("Поделиться")), QStringLiteral("ghost"), info);
     share->setIcon(glyphIcon(Glyph::External, Theme::palette().muted, 14));
     share->setIconSize(QSize(14, 14));
     secondary->addWidget(share);
     connect(share, &QPushButton::clicked, this, [this] {
         QApplication::clipboard()->setText(QStringLiteral("https://bloxback.local/place/%1").arg(m_placeId));
-        emit notify(QStringLiteral("Ссылка на плейс скопирована"));
+        emit notify(L(QStringLiteral("Ссылка на плейс скопирована")));
     });
     secondary->addStretch(1);
     infoLayout->addLayout(secondary);
 
     if (place.demo) {
-        auto *demoNote = new QLabel(QStringLiteral("Это демо-плейс: движок не подключён, запуск показывает демо-сцену."), info);
+        auto *demoNote = new QLabel(L(QStringLiteral("Это демо-плейс: движок не подключён, запуск показывает демо-сцену.")), info);
         demoNote->setObjectName(QStringLiteral("Small"));
         demoNote->setWordWrap(true);
         infoLayout->addWidget(demoNote);
@@ -628,10 +806,10 @@ void PlacePage::rebuild()
     auto *descriptionLayout = new QVBoxLayout(description);
     descriptionLayout->setContentsMargins(18, 16, 18, 18);
     descriptionLayout->setSpacing(6);
-    auto *aboutTitle = new QLabel(QStringLiteral("Об этом плейсе"), description);
+    auto *aboutTitle = new QLabel(L(QStringLiteral("Об этом плейсе")), description);
     aboutTitle->setObjectName(QStringLiteral("H3"));
     descriptionLayout->addWidget(aboutTitle);
-    auto *about = new QLabel(place.description, description);
+    auto *about = new QLabel(L(place.description), description);
     about->setObjectName(QStringLiteral("Muted"));
     about->setTextFormat(Qt::PlainText);
     about->setWordWrap(true);
@@ -644,7 +822,7 @@ void PlacePage::rebuild()
         if (candidate.id != place.id && related.size() < 5)
             related.append(candidate);
     }
-    view->addWidget(makeSectionHeader(QStringLiteral("Похожие плейсы"), QString(), this));
+    view->addWidget(makeSectionHeader(L(QStringLiteral("Похожие плейсы")), QString(), this));
     view->addWidget(placeGrid(related, this, [this](const QString &id) {
         emit openPlace(id);
     }));
@@ -664,44 +842,46 @@ void CatalogPage::rebuild()
     Store &store = Store::instance();
 
     view->addWidget(makePageHeader(QStringLiteral("Catalog"),
-                                   QStringLiteral("Демонстрационные предметы. Покупки временно недоступны: Robux пока не поддерживаются."),
+                                   L(QStringLiteral("Демонстрационные предметы. Примеряйте бесплатно, покупка за Robux пока недоступна.")),
                                    this));
 
-    auto *note = new QFrame(this);
-    note->setObjectName(QStringLiteral("DemoBanner"));
-    auto *noteLayout = new QHBoxLayout(note);
-    noteLayout->setContentsMargins(14, 10, 14, 10);
-    noteLayout->setSpacing(10);
-    auto *icon = new QLabel(note);
-    icon->setPixmap(glyphPixmap(Glyph::Coin, Theme::palette().accent, 20));
-    icon->setFixedSize(20, 20);
-    noteLayout->addWidget(icon);
-    auto *text = new QLabel(QStringLiteral("Цены указаны в Robux. Нажмите «Купить», чтобы увидеть сообщение о поддержке валюты."), note);
-    text->setObjectName(QStringLiteral("Muted"));
-    text->setWordWrap(true);
-    noteLayout->addWidget(text, 1);
-    auto *details = makeButton(QStringLiteral("Подробнее"), QStringLiteral("ghost"), note);
-    details->setProperty("size", QStringLiteral("small"));
-    noteLayout->addWidget(details);
-    connect(details, &QPushButton::clicked, this, [this] {
-        Dialogs::robux(this);
-    });
-    view->addWidget(note);
+    auto *tools = new QWidget(this);
+    auto *toolsLayout = new QHBoxLayout(tools);
+    toolsLayout->setContentsMargins(0, 0, 0, 0);
+    toolsLayout->setSpacing(8);
+    auto *search = new QLineEdit(tools);
+    search->setPlaceholderText(L(QStringLiteral("Поиск предметов")));
+    search->setText(m_query);
+    search->setFixedWidth(300);
+    search->setClearButtonEnabled(true);
+    search->addAction(glyphIcon(Glyph::Search, Theme::palette().muted, 15), QLineEdit::LeadingPosition);
+    toolsLayout->addWidget(search);
+    auto *find = makeButton(L(QStringLiteral("Найти")), QStringLiteral("primary"), tools);
+    toolsLayout->addWidget(find);
+    toolsLayout->addStretch(1);
+    view->addWidget(tools);
+
+    auto applySearch = [this, search] {
+        m_query = search->text();
+        QTimer::singleShot(0, this, [this] { refreshPage(); });
+    };
+    connect(find, &QPushButton::clicked, this, applySearch);
+    connect(search, &QLineEdit::returnPressed, this, applySearch);
 
     auto *filters = new QWidget(this);
     auto *filterLayout = new QHBoxLayout(filters);
     filterLayout->setContentsMargins(0, 0, 0, 0);
     filterLayout->setSpacing(8);
     const QVector<QPair<QString, QString>> categories = {
-        {QStringLiteral("all"), QStringLiteral("Все")},
-        {QStringLiteral("Головные уборы"), QStringLiteral("Головные уборы")},
-        {QStringLiteral("Аксессуары"), QStringLiteral("Аксессуары")},
-        {QStringLiteral("Оружие"), QStringLiteral("Оружие")}
+        {QStringLiteral("all"), L(QStringLiteral("Все"))},
+        {QStringLiteral("hats"), L(QStringLiteral("Головные уборы"))},
+        {QStringLiteral("accessories"), L(QStringLiteral("Аксессуары"))},
+        {QStringLiteral("weapons"), L(QStringLiteral("Оружие"))}
     };
     auto *group = new QButtonGroup(filters);
     group->setExclusive(true);
     for (const auto &category : categories) {
-        auto *button = chipButton(category.second, m_filter == category.first, filters);
+        auto *button = chipButton(L(category.second), m_filter == category.first, filters);
         filterLayout->addWidget(button);
         group->addButton(button);
         connect(button, &QPushButton::clicked, this, [this, key = category.first] {
@@ -712,12 +892,37 @@ void CatalogPage::rebuild()
     filterLayout->addStretch(1);
     view->addWidget(filters);
 
+    auto *note = new QFrame(this);
+    note->setObjectName(QStringLiteral("DemoBanner"));
+    auto *noteLayout = new QHBoxLayout(note);
+    noteLayout->setContentsMargins(14, 9, 14, 9);
+    noteLayout->setSpacing(9);
+    auto *icon = new QLabel(note);
+    icon->setPixmap(glyphPixmap(Glyph::Coin, Theme::palette().accent, 20));
+    icon->setFixedSize(20, 20);
+    noteLayout->addWidget(icon);
+    auto *text = new QLabel(L(QStringLiteral("Кнопка «Надеть» работает без валюты. Кнопка «Купить» показывает сообщение о поддержке Robux.")), note);
+    text->setObjectName(QStringLiteral("Muted"));
+    text->setWordWrap(true);
+    noteLayout->addWidget(text, 1);
+    auto *details = makeButton(L(QStringLiteral("Подробнее")), QStringLiteral("ghost"), note);
+    details->setProperty("size", QStringLiteral("small"));
+    noteLayout->addWidget(details);
+    connect(details, &QPushButton::clicked, this, [this] { Dialogs::robux(this); });
+    view->addWidget(note);
+
     auto *gridHost = new QWidget(this);
     auto *grid = new FlowLayout(gridHost, 0, 12, 12);
     int shown = 0;
     for (const auto &item : store.catalog()) {
         if (m_filter != QStringLiteral("all") && item.category != m_filter)
             continue;
+        const QString query = m_query.trimmed();
+        if (!query.isEmpty()
+            && !L(item.name).contains(query, Qt::CaseInsensitive)
+            && !item.creator.contains(query, Qt::CaseInsensitive)) {
+            continue;
+        }
         auto *card = new CatalogCard(item, gridHost);
         connect(card, &CatalogCard::buyRequested, this, [this](const QString &) {
             Dialogs::robux(this);
@@ -726,12 +931,12 @@ void CatalogPage::rebuild()
         ++shown;
     }
     if (shown == 0)
-        view->addWidget(emptyState(QStringLiteral("В этой категории пока нет предметов."), this));
+        view->addWidget(emptyState(L(QStringLiteral("В этой категории пока нет предметов.")), this));
     else
         view->addWidget(gridHost);
 
-    view->addWidget(makeSectionHeader(QStringLiteral("Мои покупки"), QString(), this));
-    view->addWidget(emptyState(QStringLiteral("Покупок пока нет. Когда Robux станут доступны, купленные предметы появятся здесь."), this));
+    view->addWidget(makeSectionHeader(L(QStringLiteral("Мои покупки")), QString(), this));
+    view->addWidget(emptyState(L(QStringLiteral("Покупок пока нет. Когда Robux станут доступны, купленные предметы появятся здесь.")), this));
     addFooter(view, this);
 }
 
@@ -747,7 +952,7 @@ void DevelopPage::rebuild()
     clearLayout(view);
     Store &store = Store::instance();
     view->addWidget(makePageHeader(QStringLiteral("Develop"),
-                                   QStringLiteral("Инструменты разработчика появятся вместе с игровым движком."),
+                                   L(QStringLiteral("Инструменты разработчика появятся вместе с игровым движком.")),
                                    this));
 
     auto *tools = new QWidget(this);
@@ -755,9 +960,9 @@ void DevelopPage::rebuild()
     toolsLayout->setContentsMargins(0, 0, 0, 0);
     toolsLayout->setSpacing(12);
     const QVector<QPair<Glyph, QPair<QString, QString>>> cards = {
-        {Glyph::Grid, {QStringLiteral("Создать плейс"), QStringLiteral("Новый проект, настройки и публикация.")}},
-        {Glyph::Code, {QStringLiteral("Загрузить модель"), QStringLiteral("Импорт блочных моделей и ассетов.")}},
-        {Glyph::Palette, {QStringLiteral("Плагины"), QStringLiteral("Расширения редактора и автоматизация.")}}
+        {Glyph::Grid, {L(QStringLiteral("Создать плейс")), L(QStringLiteral("Новый проект, настройки и публикация."))}},
+        {Glyph::Code, {L(QStringLiteral("Загрузить модель")), L(QStringLiteral("Импорт блочных моделей и ассетов."))}},
+        {Glyph::Palette, {L(QStringLiteral("Плагины")), L(QStringLiteral("Расширения редактора и автоматизация."))}}
     };
     for (const auto &entry : cards) {
         auto *card = makeCard(tools);
@@ -775,10 +980,10 @@ void DevelopPage::rebuild()
         text->setObjectName(QStringLiteral("Muted"));
         text->setWordWrap(true);
         layout->addWidget(text);
-        auto *action = makeButton(QStringLiteral("Недоступно"), QStringLiteral("ghost"), card);
+        auto *action = makeButton(L(QStringLiteral("Недоступно")), QStringLiteral("ghost"), card);
         layout->addWidget(action, 0, Qt::AlignLeft);
         connect(action, &QPushButton::clicked, this, [this, name = entry.second.first] {
-            Dialogs::message(this, name, QStringLiteral("Этот инструмент появится после подключения движка. Сейчас доступен только демонстрационный плейс."));
+            Dialogs::message(this, name, L(QStringLiteral("Этот инструмент появится после подключения движка. Сейчас доступен только демонстрационный плейс.")));
         });
         toolsLayout->addWidget(card, 1);
     }
@@ -788,22 +993,22 @@ void DevelopPage::rebuild()
     auto *statsLayout = new QVBoxLayout(stats);
     statsLayout->setContentsMargins(18, 16, 18, 18);
     statsLayout->setSpacing(10);
-    auto *statsTitle = new QLabel(QStringLiteral("Статистика разработчика"), stats);
+    auto *statsTitle = new QLabel(L(QStringLiteral("Статистика разработчика")), stats);
     statsTitle->setObjectName(QStringLiteral("H3"));
     statsLayout->addWidget(statsTitle);
     auto *statsRow = new QHBoxLayout;
     statsRow->setSpacing(30);
-    statsRow->addWidget(statBlock(QStringLiteral("0"), QStringLiteral("посещений"), stats));
-    statsRow->addWidget(statBlock(QStringLiteral("R$ 0"), QStringLiteral("заработок"), stats));
-    statsRow->addWidget(statBlock(QStringLiteral("1"), QStringLiteral("плейс"), stats));
+    statsRow->addWidget(statBlock(QStringLiteral("0"), L(QStringLiteral("посещений")), stats));
+    statsRow->addWidget(statBlock(QStringLiteral("R$ 0"), L(QStringLiteral("заработок")), stats));
+    statsRow->addWidget(statBlock(QStringLiteral("1"), L(QStringLiteral("плейс")), stats));
     statsRow->addStretch(1);
     statsLayout->addLayout(statsRow);
-    auto *statsNote = new QLabel(QStringLiteral("Статистика появится после подключения сервера. Пока это локальная заглушка."), stats);
+    auto *statsNote = new QLabel(L(QStringLiteral("Статистика появится после подключения сервера. Пока это локальная заглушка.")), stats);
     statsNote->setObjectName(QStringLiteral("Small"));
     statsLayout->addWidget(statsNote);
     view->addWidget(stats);
 
-    view->addWidget(makeSectionHeader(QStringLiteral("Ваши плейсы"), QString(), this));
+    view->addWidget(makeSectionHeader(L(QStringLiteral("Ваши плейсы")), QString(), this));
     const Place demo = store.place(QStringLiteral("demo"));
     auto *placeRow = new QFrame(this);
     placeRow->setObjectName(QStringLiteral("Card"));
@@ -819,20 +1024,20 @@ void DevelopPage::rebuild()
     auto *placeName = new QLabel(demo.title, placeRow);
     placeName->setStyleSheet(QStringLiteral("font-weight: bold;"));
     placeTexts->addWidget(placeName);
-    auto *placeMeta = new QLabel(QStringLiteral("Обновлено %1 · %2").arg(demo.updated, Store::versionLabel()), placeRow);
+    auto *placeMeta = new QLabel(L(QStringLiteral("Обновлено %1 · %2")).arg(L(demo.updated), Store::versionLabel()), placeRow);
     placeMeta->setObjectName(QStringLiteral("Small"));
     placeTexts->addWidget(placeMeta);
     placeLayout->addLayout(placeTexts, 1);
-    auto *open = makeButton(QStringLiteral("Открыть"), QStringLiteral("primary"), placeRow);
+    auto *open = makeButton(L(QStringLiteral("Открыть")), QStringLiteral("primary"), placeRow);
     placeLayout->addWidget(open);
     connect(open, &QPushButton::clicked, this, [this] {
         emit openPlace(QStringLiteral("demo"));
     });
-    auto *edit = makeButton(QStringLiteral("Редактировать"), QStringLiteral("ghost"), placeRow);
+    auto *edit = makeButton(L(QStringLiteral("Редактировать")), QStringLiteral("ghost"), placeRow);
     placeLayout->addWidget(edit);
     connect(edit, &QPushButton::clicked, this, [this] {
-        Dialogs::message(this, QStringLiteral("Редактор плейсов"),
-                         QStringLiteral("Редактор станет доступен после подключения движка. Пока можно открыть демо-плейс и посмотреть его карточку."));
+        Dialogs::message(this, L(QStringLiteral("Редактор плейсов")),
+                         L(QStringLiteral("Редактор станет доступен после подключения движка. Пока можно открыть демо-плейс и посмотреть его карточку.")));
     });
     view->addWidget(placeRow);
 
@@ -866,18 +1071,18 @@ void RobuxPage::rebuild()
     icon->setFixedSize(64, 64);
     layout->addWidget(icon, 0, Qt::AlignHCenter);
 
-    auto *title = new QLabel(QStringLiteral("УПС!"), card);
+    auto *title = new QLabel(L(QStringLiteral("УПС!")), card);
     title->setObjectName(QStringLiteral("UpsTitle"));
     title->setAlignment(Qt::AlignCenter);
     layout->addWidget(title);
 
-    auto *bodyLabel = new QLabel(QStringLiteral("Данная валюта пока что не поддерживается..."), card);
+    auto *bodyLabel = new QLabel(L(QStringLiteral("Данная валюта пока что не поддерживается...")), card);
     bodyLabel->setAlignment(Qt::AlignCenter);
     bodyLabel->setWordWrap(true);
     bodyLabel->setStyleSheet(QStringLiteral("font-size: 17px; font-weight: bold;"));
     layout->addWidget(bodyLabel);
 
-    auto *hint = new QLabel(QStringLiteral("Robux появятся в следующих сборках BloxBack. Пока что каталог, покупки и баланс работают в демонстрационном режиме."), card);
+    auto *hint = new QLabel(L(QStringLiteral("Robux появятся в следующих сборках BloxBack. Пока что каталог, покупки и баланс работают в демонстрационном режиме.")), card);
     hint->setObjectName(QStringLiteral("Muted"));
     hint->setAlignment(Qt::AlignCenter);
     hint->setWordWrap(true);
@@ -888,7 +1093,7 @@ void RobuxPage::rebuild()
     balance->setObjectName(QStringLiteral("CardAlt"));
     auto *balanceLayout = new QHBoxLayout(balance);
     balanceLayout->setContentsMargins(14, 10, 14, 10);
-    auto *balanceLabel = new QLabel(QStringLiteral("Ваш баланс"), balance);
+    auto *balanceLabel = new QLabel(L(QStringLiteral("Ваш баланс")), balance);
     balanceLabel->setObjectName(QStringLiteral("Muted"));
     balanceLayout->addWidget(balanceLabel);
     balanceLayout->addStretch(1);
@@ -897,12 +1102,12 @@ void RobuxPage::rebuild()
     balanceLayout->addWidget(balanceValue);
     layout->addWidget(balance);
 
-    auto *home = makeButton(QStringLiteral("На главную"), QStringLiteral("primary"), card);
+    auto *home = makeButton(L(QStringLiteral("На главную")), QStringLiteral("primary"), card);
     home->setProperty("size", QStringLiteral("large"));
     layout->addWidget(home, 0, Qt::AlignHCenter);
     connect(home, &QPushButton::clicked, this, &RobuxPage::goHome);
 
-    auto *note = new QLabel(QStringLiteral("PRERELEASE BUILD v1 · валюта появится позже"), card);
+    auto *note = new QLabel(L(QStringLiteral("PRERELEASE BUILD v1 · валюта появится позже")), card);
     note->setObjectName(QStringLiteral("Tiny"));
     note->setAlignment(Qt::AlignCenter);
     layout->addWidget(note);
@@ -926,8 +1131,8 @@ void FriendsPage::rebuild()
     clearLayout(view);
     Store &store = Store::instance();
 
-    view->addWidget(makePageHeader(QStringLiteral("Друзья"),
-                                   QStringLiteral("Управляйте друзьями, заявками и рекомендациями."),
+    view->addWidget(makePageHeader(L(QStringLiteral("Друзья")),
+                                   L(QStringLiteral("Управляйте друзьями, заявками и рекомендациями.")),
                                    this));
 
     auto *tools = new QWidget(this);
@@ -936,7 +1141,7 @@ void FriendsPage::rebuild()
     toolsLayout->setSpacing(8);
 
     auto *search = new QLineEdit(tools);
-    search->setPlaceholderText(QStringLiteral("Поиск по друзьям"));
+    search->setPlaceholderText(L(QStringLiteral("Поиск по друзьям")));
     search->setText(m_query);
     search->setFixedWidth(280);
     search->setClearButtonEnabled(true);
@@ -953,9 +1158,9 @@ void FriendsPage::rebuild()
     auto *group = new QButtonGroup(tools);
     group->setExclusive(true);
     const QVector<QPair<QString, int>> tabs = {
-        {QStringLiteral("Друзья (%1)").arg(friendCount), 0},
-        {QStringLiteral("Заявки (%1)").arg(requestCount), 1},
-        {QStringLiteral("Рекомендации (%1)").arg(suggestedCount), 2}
+        {L(QStringLiteral("Друзья (%1)")).arg(friendCount), 0},
+        {L(QStringLiteral("Заявки (%1)")).arg(requestCount), 1},
+        {L(QStringLiteral("Рекомендации (%1)")).arg(suggestedCount), 2}
     };
     for (const auto &tab : tabs) {
         auto *button = chipButton(tab.first, m_tab == tab.second, tools);
@@ -987,8 +1192,8 @@ void FriendsPage::rebuild()
     }
 
     if (people.isEmpty()) {
-        view->addWidget(emptyState(m_query.isEmpty() ? QStringLiteral("Здесь пока пусто.")
-                                                     : QStringLiteral("Никого не нашли по этому запросу."),
+        view->addWidget(emptyState(m_query.isEmpty() ? L(QStringLiteral("Здесь пока пусто."))
+                                                     : L(QStringLiteral("Никого не нашли по этому запросу.")),
                                    this));
     } else {
         for (const auto &person : people) {
@@ -1008,44 +1213,44 @@ void FriendsPage::rebuild()
             name->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 15px;"));
             name->setTextFormat(Qt::PlainText);
             texts->addWidget(name);
-            auto *status = new QLabel(person.status, row);
+            auto *status = new QLabel(L(person.status), row);
             status->setObjectName(QStringLiteral("Small"));
             texts->addWidget(status);
             layout->addLayout(texts, 1);
 
             if (m_tab == 0) {
-                auto *profile = makeButton(QStringLiteral("Профиль"), QStringLiteral("ghost"), row);
+                auto *profile = makeButton(L(QStringLiteral("Профиль")), QStringLiteral("ghost"), row);
                 layout->addWidget(profile);
                 connect(profile, &QPushButton::clicked, this, [this, person] {
                     Dialogs::person(this, person);
                 });
-                auto *remove = makeButton(QStringLiteral("Удалить"), QStringLiteral("ghost"), row);
+                auto *remove = makeButton(L(QStringLiteral("Удалить")), QStringLiteral("ghost"), row);
                 layout->addWidget(remove);
                 connect(remove, &QPushButton::clicked, this, [this, person] {
                     Store::instance().removeFriend(person.id);
-                    emit notify(QStringLiteral("%1 удалён(а) из друзей").arg(person.name));
+                    emit notify(L(QStringLiteral("%1 удалён(а) из друзей")).arg(person.name));
                 });
             } else if (m_tab == 1) {
-                auto *decline = makeButton(QStringLiteral("Отклонить"), QStringLiteral("ghost"), row);
+                auto *decline = makeButton(L(QStringLiteral("Отклонить")), QStringLiteral("ghost"), row);
                 layout->addWidget(decline);
                 connect(decline, &QPushButton::clicked, this, [this, person] {
                     Store::instance().declineRequest(person.id);
-                    emit notify(QStringLiteral("Заявка от %1 отклонена").arg(person.name));
+                    emit notify(L(QStringLiteral("Заявка от %1 отклонена")).arg(person.name));
                 });
-                auto *accept = makeButton(QStringLiteral("Принять"), QStringLiteral("green"), row);
+                auto *accept = makeButton(L(QStringLiteral("Принять")), QStringLiteral("green"), row);
                 layout->addWidget(accept);
                 connect(accept, &QPushButton::clicked, this, [this, person] {
                     Store::instance().acceptRequest(person.id);
-                    emit notify(QStringLiteral("%1 теперь у вас в друзьях").arg(person.name));
+                    emit notify(L(QStringLiteral("%1 теперь у вас в друзьях")).arg(person.name));
                 });
             } else {
-                auto *add = makeButton(QStringLiteral("Добавить"), QStringLiteral("primary"), row);
+                auto *add = makeButton(L(QStringLiteral("Добавить")), QStringLiteral("primary"), row);
                 layout->addWidget(add);
                 connect(add, &QPushButton::clicked, this, [this, person] {
                     Store::instance().addFriend(person.id);
-                    emit notify(QStringLiteral("Заявка отправлена: %1").arg(person.name));
+                    emit notify(L(QStringLiteral("Заявка отправлена: %1")).arg(person.name));
                 });
-                auto *profile = makeButton(QStringLiteral("Профиль"), QStringLiteral("ghost"), row);
+                auto *profile = makeButton(L(QStringLiteral("Профиль")), QStringLiteral("ghost"), row);
                 layout->addWidget(profile);
                 connect(profile, &QPushButton::clicked, this, [this, person] {
                     Dialogs::person(this, person);
@@ -1102,18 +1307,18 @@ void ProfilePage::rebuild()
     auto *username = new QLabel(QStringLiteral("@%1").arg(profile.username), banner);
     username->setStyleSheet(QStringLiteral("color: #DCE8F2; font-size: 14px;"));
     info->addWidget(username);
-    auto *bio = new QLabel(profile.bio.isEmpty() ? QStringLiteral("Пока без описания.") : profile.bio, banner);
+    auto *bio = new QLabel(L(profile.bio.isEmpty() ? L(QStringLiteral("Пока без описания.")) : profile.bio), banner);
     bio->setStyleSheet(QStringLiteral("color: #F2F7FB; font-size: 14px;"));
     bio->setTextFormat(Qt::PlainText);
     bio->setWordWrap(true);
     bio->setMaximumWidth(640);
     info->addWidget(bio);
-    auto *joined = new QLabel(QStringLiteral("В BloxBack с %1").arg(profile.joined.toString(QStringLiteral("dd.MM.yyyy"))), banner);
+    auto *joined = new QLabel(L(QStringLiteral("В BloxBack с %1")).arg(profile.joined.toString(QStringLiteral("dd.MM.yyyy"))), banner);
     joined->setStyleSheet(QStringLiteral("color: #DCE8F2; font-size: 12px;"));
     info->addWidget(joined);
     bannerLayout->addLayout(info, 1);
 
-    auto *edit = new QPushButton(QStringLiteral("Редактировать профиль"), banner);
+    auto *edit = new QPushButton(L(QStringLiteral("Редактировать профиль")), banner);
     edit->setCursor(Qt::PointingHandCursor);
     edit->setStyleSheet(QStringLiteral("QPushButton { background: #FFFFFF; color: #22313F; border: none; border-radius: 3px; padding: 8px 14px; font-weight: bold; } QPushButton:hover { background: #F2F5F8; }"));
     bannerLayout->addWidget(edit, 0, Qt::AlignTop);
@@ -1124,16 +1329,16 @@ void ProfilePage::rebuild()
     auto *statsLayout = new QHBoxLayout(stats);
     statsLayout->setContentsMargins(20, 14, 20, 14);
     statsLayout->setSpacing(34);
-    statsLayout->addWidget(statBlock(QStringLiteral("%1").arg(store.friends().size()), QStringLiteral("друзей"), stats));
-    statsLayout->addWidget(statBlock(QStringLiteral("1"), QStringLiteral("плейс"), stats));
-    statsLayout->addWidget(statBlock(QStringLiteral("%1").arg(store.favoritesCount()), QStringLiteral("в избранном"), stats));
-    statsLayout->addWidget(statBlock(profile.joined.toString(QStringLiteral("dd.MM.yyyy")), QStringLiteral("дата регистрации"), stats));
+    statsLayout->addWidget(statBlock(QStringLiteral("%1").arg(store.friends().size()), L(QStringLiteral("друзей")), stats));
+    statsLayout->addWidget(statBlock(QStringLiteral("1"), L(QStringLiteral("плейс")), stats));
+    statsLayout->addWidget(statBlock(QStringLiteral("%1").arg(store.favoritesCount()), L(QStringLiteral("в избранном")), stats));
+    statsLayout->addWidget(statBlock(profile.joined.toString(QStringLiteral("dd.MM.yyyy")), L(QStringLiteral("дата регистрации")), stats));
     statsLayout->addStretch(1);
     view->addWidget(stats);
 
     auto *badgeRow = new QHBoxLayout;
     badgeRow->setSpacing(6);
-    const QStringList badges = {QStringLiteral("PRERELEASE"), QStringLiteral("ДЕМО-ТЕСТЕР"), QStringLiteral("РАННИЙ ДОСТУП")};
+    const QStringList badges = {QStringLiteral("PRERELEASE"), L(QStringLiteral("ДЕМО-ТЕСТЕР")), L(QStringLiteral("РАННИЙ ДОСТУП"))};
     for (int i = 0; i < badges.size(); ++i) {
         auto *badge = new QLabel(badges.at(i), this);
         badge->setObjectName(i == 0 ? QStringLiteral("DemoPill") : QStringLiteral("Badge"));
@@ -1147,20 +1352,20 @@ void ProfilePage::rebuild()
         guest->setObjectName(QStringLiteral("DemoBanner"));
         auto *guestLayout = new QHBoxLayout(guest);
         guestLayout->setContentsMargins(16, 12, 16, 12);
-        auto *guestText = new QLabel(QStringLiteral("Вы в демо-режиме. Прогресс профиля не сохранится после выхода — создайте локальный аккаунт."), guest);
+        auto *guestText = new QLabel(L(QStringLiteral("Вы в демо-режиме. Прогресс профиля не сохранится после выхода — создайте локальный аккаунт.")), guest);
         guestText->setObjectName(QStringLiteral("Muted"));
         guestText->setWordWrap(true);
         guestLayout->addWidget(guestText, 1);
-        auto *create = makeButton(QStringLiteral("Создать аккаунт"), QStringLiteral("primary"), guest);
+        auto *create = makeButton(L(QStringLiteral("Создать аккаунт")), QStringLiteral("primary"), guest);
         guestLayout->addWidget(create);
         connect(create, &QPushButton::clicked, this, &ProfilePage::createAccount);
         view->addWidget(guest);
     }
 
     const auto friends = store.friends();
-    view->addWidget(makeSectionHeader(QStringLiteral("Друзья (%1)").arg(friends.size()), QString(), this));
+    view->addWidget(makeSectionHeader(L(QStringLiteral("Друзья (%1)")).arg(friends.size()), QString(), this));
     if (friends.isEmpty()) {
-        view->addWidget(emptyState(QStringLiteral("Список друзей пуст."), this));
+        view->addWidget(emptyState(L(QStringLiteral("Список друзей пуст.")), this));
     } else {
         auto *friendsWidget = new QWidget(this);
         auto *friendsLayout = new QHBoxLayout(friendsWidget);
@@ -1180,7 +1385,7 @@ void ProfilePage::rebuild()
         view->addWidget(friendsWidget);
     }
 
-    view->addWidget(makeSectionHeader(QStringLiteral("Мои плейсы"), QString(), this));
+    view->addWidget(makeSectionHeader(L(QStringLiteral("Мои плейсы")), QString(), this));
     QVector<Place> demoPlaces;
     for (const auto &place : store.places()) {
         if (place.demo)
