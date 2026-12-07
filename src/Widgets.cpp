@@ -524,6 +524,17 @@ QPixmap avatarPixmap(const QColor &color, const QString &face, int size, const Q
 
 QString formatCount(int value)
 {
+    if (I18n::instance().isEnglish()) {
+        if (value >= 1000000) {
+            const QString text = QString::number(value / 1000000.0, 'f', value >= 10000000 ? 0 : 1);
+            return text + QStringLiteral("M");
+        }
+        if (value >= 1000) {
+            const QString text = QString::number(value / 1000.0, 'f', 1);
+            return text + QStringLiteral("K");
+        }
+        return QLocale(QLocale::English).toString(value);
+    }
     if (value >= 1000000) {
         QString text = QString::number(value / 1000000.0, 'f', value >= 10000000 ? 0 : 1);
         text.replace('.', ',');
@@ -1261,7 +1272,7 @@ void FeaturedCarousel::showSlide(int index)
 {
     if (m_places.isEmpty())
         return;
-    m_index = qBound(0, index, m_places.size() - 1);
+    m_index = qBound(0, index, int(m_places.size()) - 1);
     const Place &place = m_places.at(m_index);
     m_thumb->setImage(place.image);
     m_title->setText(place.title);

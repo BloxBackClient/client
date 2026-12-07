@@ -593,7 +593,7 @@ void SettingsPage::rebuild()
     view->addWidget(columnsHost);
 
     const QVector<QPushButton *> tabs = {profileTab, appearanceTab, accountTab, privacyTab, notifyTab, languageTab, aboutTab};
-    const int current = qBound(0, m_section, tabs.size() - 1);
+    const int current = qBound(0, m_section, int(tabs.size()) - 1);
     tabs.at(current)->setChecked(true);
     sections->setCurrentIndex(current);
 

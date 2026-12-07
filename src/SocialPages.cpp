@@ -155,7 +155,14 @@ void MessagesPage::rebuild()
     auto *chatHeader = new QHBoxLayout;
     chatHeader->setSpacing(9);
     auto *avatar = new AvatarWidget(current.color, current.face, 42, chat);
-    avatar->setOnline(current.status == L(QStringLiteral("Онлайн")));
+    bool chatOnline = false;
+    for (const auto &person : store.allPeople()) {
+        if (person.id == current.personId) {
+            chatOnline = person.online;
+            break;
+        }
+    }
+    avatar->setOnline(chatOnline);
     chatHeader->addWidget(avatar);
     auto *headTexts = new QVBoxLayout;
     headTexts->setSpacing(0);
@@ -274,12 +281,12 @@ void AvatarPage::rebuild()
     slotsTitle->setObjectName(QStringLiteral("H3"));
     previewLayout->addWidget(slotsTitle);
 
-    const QVector<QPair<QString, QString>> slots = {
+    const QVector<QPair<QString, QString>> slotList = {
         {QStringLiteral("hat"), L(QStringLiteral("Головной убор"))},
         {QStringLiteral("back"), L(QStringLiteral("Спина"))},
         {QStringLiteral("hand"), L(QStringLiteral("Рука"))}
     };
-    for (const auto &slot : slots) {
+    for (const auto &slot : slotList) {
         QString equippedName = L(QStringLiteral("Пусто"));
         for (const auto &item : store.catalog()) {
             if (item.slot == slot.first && store.isEquipped(item.id)) {
@@ -410,7 +417,7 @@ void GroupsPage::rebuild()
         auto *members = new QLabel(L(QStringLiteral("%1 участников")).arg(formatCount(group.members)), content);
         members->setObjectName(QStringLiteral("Small"));
         contentLayout->addWidget(members);
-        auto *join = makeButton(group.joined ? L(QStringLiteral("Выйти")) : L(QStringLiteral("Вступить")),
+        auto *join = makeButton(group.joined ? L(QStringLiteral("Покинуть")) : L(QStringLiteral("Вступить")),
                                 group.joined ? QStringLiteral("ghost") : QStringLiteral("primary"), content);
         contentLayout->addWidget(join, 0, Qt::AlignLeft);
         connect(join, &QPushButton::clicked, this, [this, group] {

@@ -455,7 +455,7 @@ void person(QWidget *parent, const Person &person)
     auto *name = new QLabel(person.name, dialog);
     name->setObjectName(QStringLiteral("H2"));
     texts->addWidget(name);
-    auto *status = new QLabel(person.status, dialog);
+    auto *status = new QLabel(L(person.status), dialog);
     status->setObjectName(QStringLiteral("Muted"));
     status->setWordWrap(true);
     texts->addWidget(status);

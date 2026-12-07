@@ -240,4 +240,48 @@ signals:
     void notify(const QString &message);
     void openProfile();
     void openAvatar();
+
+protected:
+    void rebuild() override;
+
+private:
+    void updateColorButtons();
+    void saveProfile();
+    void changePassword();
+    void resetAllSettings();
+    void eraseData();
+    void refreshThemeChecks();
+
+    AvatarWidget *m_avatar = nullptr;
+    QLineEdit *m_display = nullptr;
+    QTextEdit *m_bio = nullptr;
+    QLabel *m_bioCount = nullptr;
+    QComboBox *m_face = nullptr;
+    QLabel *m_profileNote = nullptr;
+    QColor m_color;
+    QVector<QPushButton *> m_colorButtons;
+    QVector<QColor> m_colors;
+
+    QVector<QPair<QString, QPushButton *>> m_themeButtons;
+    QCheckBox *m_compact = nullptr;
+    QCheckBox *m_animations = nullptr;
+
+    QLineEdit *m_oldPassword = nullptr;
+    QLineEdit *m_newPassword = nullptr;
+    QLineEdit *m_newConfirm = nullptr;
+    QLabel *m_passwordNote = nullptr;
+
+    QComboBox *m_profilePrivacy = nullptr;
+    QComboBox *m_requestPrivacy = nullptr;
+    QComboBox *m_messagePrivacy = nullptr;
+    QCheckBox *m_showOnline = nullptr;
+    QCheckBox *m_searchable = nullptr;
+
+    QCheckBox *m_notifyFriends = nullptr;
+    QCheckBox *m_notifyActivity = nullptr;
+    QCheckBox *m_notifyNew = nullptr;
+    QCheckBox *m_sounds = nullptr;
+
+    QLabel *m_statusNote = nullptr;
+    int m_section = 0;
 };
