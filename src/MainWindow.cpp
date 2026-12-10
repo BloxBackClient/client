@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include "Dialogs.h"
+#include "GameWindow.h"
 #include "I18n.h"
 #include "Pages.h"
 #include "Store.h"
@@ -9,6 +10,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QCursor>
+#include <QIcon>
 #include <QLabel>
 #include <QMenu>
 #include <QPalette>
@@ -445,12 +447,18 @@ void MainWindow::playPlace(const QString &placeId)
     const Place place = Store::instance().place(placeId);
     if (place.id.isEmpty())
         return;
-    if (place.demo) {
-        Dialogs::demoGame(this, place);
-    } else {
-        Dialogs::message(this, L(QStringLiteral("Запуск плейса")),
-                         L(QStringLiteral("В %1 доступен только демо-плейс: игровой движок ещё не подключён.\n\nОткройте BloxBack Demo Island, чтобы посмотреть демонстрационную сцену.")).arg(Store::versionLabel()));
+
+    if (!place.engine.isEmpty()) {
+        auto *game = new GameWindow(place.title, place.engine,
+                                    Store::instance().profile().username, this);
+        game->show();
+        game->raise();
+        game->activateWindow();
+        return;
     }
+
+    Dialogs::message(this, L(QStringLiteral("Серверов пока нет")),
+                     L(QStringLiteral("Этот плейс откроется, когда появятся серверы BloxBack.\n\nСейчас локально работают BloxBack Test Place и BloxBack Demo Island — они запускаются на встроенном движке BloxBack Engine 1.0.0.")));
 }
 
 void MainWindow::showToast(const QString &message)

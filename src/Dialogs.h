@@ -13,7 +13,6 @@ bool confirm(QWidget *parent, const QString &title, const QString &text, const Q
              const QString &cancelText = QStringLiteral("Отмена"));
 void robux(QWidget *parent);
 bool demoIntro(QWidget *parent);
-void demoGame(QWidget *parent, const Place &place);
 void about(QWidget *parent);
 void platforms(QWidget *parent);
 void person(QWidget *parent, const Person &person);

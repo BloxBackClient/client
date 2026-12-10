@@ -1,15 +1,26 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(BloxBackClient VERSION 1.0.0 LANGUAGES CXX)
+project(BloxBackClient VERSION 1.0.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_C_STANDARD 99)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
+
+# Embedded Lua 5.4 interpreter (MIT) used by the BloxBack engine.
+set(LUA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua")
+file(GLOB LUA_SOURCES CONFIGURE_DEPENDS "${LUA_DIR}/*.c")
+add_library(bloxback_lua STATIC ${LUA_SOURCES})
+target_include_directories(bloxback_lua PUBLIC "${LUA_DIR}")
+if(MSVC)
+    target_compile_definitions(bloxback_lua PRIVATE _CRT_SECURE_NO_WARNINGS)
+    target_compile_options(bloxback_lua PRIVATE /W1)
+endif()
 
 set(BLOXBACK_SOURCES
     src/main.cpp
@@ -31,6 +42,12 @@ set(BLOXBACK_SOURCES
     src/SettingsPage.cpp
     src/MainWindow.h
     src/MainWindow.cpp
+    src/LuaEngine.h
+    src/LuaEngine.cpp
+    src/GameView.h
+    src/GameView.cpp
+    src/GameWindow.h
+    src/GameWindow.cpp
     resources.qrc
 )
 
@@ -45,11 +62,12 @@ set_target_properties(BloxBackClient PROPERTIES
     MACOSX_BUNDLE FALSE
 )
 
-target_link_libraries(BloxBackClient PRIVATE Qt6::Widgets)
+target_link_libraries(BloxBackClient PRIVATE Qt6::Widgets bloxback_lua)
 
 target_compile_definitions(BloxBackClient PRIVATE
-    BLOXBACK_VERSION="1.0.0"
-    BLOXBACK_BUILD_LABEL="PRERELEASE BUILD v1"
+    BLOXBACK_VERSION="1.0.2"
+    BLOXBACK_ENGINE_VERSION="1.0.0"
+    BLOXBACK_BUILD_LABEL="BUILD v1.0.2"
 )
 
 if(MSVC)

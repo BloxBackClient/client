@@ -162,7 +162,7 @@ void HomePage::rebuild()
     auto *demoTitle = new QLabel(L(QStringLiteral("Демо-плейс уже внутри")), demo);
     demoTitle->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 14px;"));
     demoText->addWidget(demoTitle);
-    auto *demoSub = new QLabel(L(QStringLiteral("BloxBack Demo Island — витрина клиента. Посмотрите демо-сцену и оцените плейс.")), demo);
+    auto *demoSub = new QLabel(L(QStringLiteral("BloxBack Demo Island — витрина клиента. Внутри работает остров на BloxBack Engine 1.0.0.")), demo);
     demoSub->setObjectName(QStringLiteral("Small"));
     demoSub->setWordWrap(true);
     demoText->addWidget(demoSub);
@@ -366,7 +366,7 @@ void HomePage::rebuild()
     auto *newsTitle = new QLabel(QStringLiteral("BloxBack"), news);
     newsTitle->setObjectName(QStringLiteral("H3"));
     newsLayout->addWidget(newsTitle);
-    auto *newsText = new QLabel(L(QStringLiteral("PRERELEASE BUILD v1 · C++/Qt, без WebView. Сообщество и сборки — на GitHub и в Discord.")), news);
+    auto *newsText = new QLabel(L(QStringLiteral("BUILD v1.0.2 · C++/Qt и встроенный BloxBack Engine 1.0.0. Сообщество и сборки — на GitHub и в Discord.")), news);
     newsText->setObjectName(QStringLiteral("Small"));
     newsText->setWordWrap(true);
     newsLayout->addWidget(newsText);
@@ -1107,7 +1107,7 @@ void RobuxPage::rebuild()
     layout->addWidget(home, 0, Qt::AlignHCenter);
     connect(home, &QPushButton::clicked, this, &RobuxPage::goHome);
 
-    auto *note = new QLabel(L(QStringLiteral("PRERELEASE BUILD v1 · валюта появится позже")), card);
+    auto *note = new QLabel(L(QStringLiteral("BUILD v1.0.2 · валюта появится позже")), card);
     note->setObjectName(QStringLiteral("Tiny"));
     note->setAlignment(Qt::AlignCenter);
     layout->addWidget(note);
@@ -1338,7 +1338,7 @@ void ProfilePage::rebuild()
 
     auto *badgeRow = new QHBoxLayout;
     badgeRow->setSpacing(6);
-    const QStringList badges = {QStringLiteral("PRERELEASE"), L(QStringLiteral("ДЕМО-ТЕСТЕР")), L(QStringLiteral("РАННИЙ ДОСТУП"))};
+    const QStringList badges = {QStringLiteral("BUILD v1.0.2"), L(QStringLiteral("ДЕМО-ТЕСТЕР")), L(QStringLiteral("РАННИЙ ДОСТУП"))};
     for (int i = 0; i < badges.size(); ++i) {
         auto *badge = new QLabel(badges.at(i), this);
         badge->setObjectName(i == 0 ? QStringLiteral("DemoPill") : QStringLiteral("Badge"));

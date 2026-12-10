@@ -4,6 +4,7 @@
         <file>assets/images/logo.jpg</file>
         <file>assets/images/auth-hero.jpg</file>
         <file>assets/images/place-demo.jpg</file>
+        <file>assets/images/place-test.jpg</file>
         <file>assets/images/place-demo-hero.jpg</file>
         <file>assets/images/place-prison.jpg</file>
         <file>assets/images/place-obby.jpg</file>
@@ -23,5 +24,16 @@
         <file>assets/fonts/SourceSans3-Bold.ttf</file>
         <file>assets/fonts/SourceSans3-It.ttf</file>
         <file>assets/i18n/en.json</file>
+    </qresource>
+    <qresource prefix="/engine">
+        <file alias="engine/init.lua">assets/engine/lua/engine/init.lua</file>
+        <file alias="engine/config.lua">assets/engine/lua/engine/config.lua</file>
+        <file alias="engine/util.lua">assets/engine/lua/engine/util.lua</file>
+        <file alias="engine/place.lua">assets/engine/lua/engine/place.lua</file>
+        <file alias="engine/world.lua">assets/engine/lua/engine/world.lua</file>
+        <file alias="engine/scene.lua">assets/engine/lua/engine/scene.lua</file>
+        <file alias="engine/hud.lua">assets/engine/lua/engine/hud.lua</file>
+        <file alias="places/baseplate.lua">assets/engine/places/baseplate.lua</file>
+        <file alias="places/demo-island.lua">assets/engine/places/demo-island.lua</file>
     </qresource>
 </RCC>

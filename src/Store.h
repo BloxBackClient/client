@@ -27,6 +27,7 @@ struct Place
     int baseDislikes = 0;
     bool demo = false;
     int freshness = 0;
+    QString engine; // engine place id when the place is playable offline
 };
 
 struct Person

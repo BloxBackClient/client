@@ -72,12 +72,12 @@ Store::Store() = default;
 
 QString Store::versionLabel()
 {
-    return QStringLiteral("PRERELEASE BUILD v1");
+    return QStringLiteral("BUILD v1.0.2");
 }
 
 QString Store::version()
 {
-    return QStringLiteral("1.0.0-prerelease");
+    return QStringLiteral("1.0.2");
 }
 
 QString Store::dataFilePath() const
@@ -109,10 +109,14 @@ void Store::seed()
     m_equipped.clear();
 
     m_places = {
+        {QStringLiteral("test"), QStringLiteral("BloxBack Test Place"), QStringLiteral("BloxBack Team"),
+         QStringLiteral("Самый простой тестовый плейс движка: ровная платформа, цветные блоки, лестница на площадку и маленький паркур. Запускается локально, без сервера."),
+         QStringLiteral(":/assets/images/place-test.jpg"), QStringLiteral("Песочница"), QStringLiteral("сегодня"),
+         42, 1860, 25, 64, 1, false, 12, QStringLiteral("baseplate")},
         {QStringLiteral("demo"), QStringLiteral("BloxBack Demo Island"), QStringLiteral("BloxBack Team"),
-         QStringLiteral("Первый демонстрационный плейс BloxBack: небольшой остров с красным мостом, площадкой для спавна и парой секретов. Здесь мы проверяем, как клиент выглядит и ведёт себя до подключения игрового движка."),
+         QStringLiteral("Первый демонстрационный плейс BloxBack: небольшой остров с красным мостом, площадкой для спавна и парой секретов. Работает на встроенном движке BloxBack Engine 1.0.0."),
          QStringLiteral(":/assets/images/place-demo.jpg"), QStringLiteral("Песочница"), QStringLiteral("сегодня"),
-         1247, 184300, 9200, 12840, 312, true, 10},
+         1247, 184300, 9200, 12840, 312, true, 10, QStringLiteral("demo-island")},
         {QStringLiteral("prison"), QStringLiteral("Blockyard Prison"), QStringLiteral("KubikWorks"),
          QStringLiteral("Побег из блочной тюрьмы: охрана, двор, подземный тоннель и очень строгий распорядок дня. Собирайте команду и ищите слабое место в стене."),
          QStringLiteral(":/assets/images/place-prison.jpg"), QStringLiteral("Экшен"), QStringLiteral("3 дня назад"),
@@ -170,7 +174,7 @@ void Store::seed()
     m_notifications = {
         {QStringLiteral("friend-request"), QStringLiteral("Новая заявка в друзья"), QStringLiteral("kubik_master хочет добавить вас в друзья"), QStringLiteral("friends"), QString(), QStringLiteral("5 мин назад"), true},
         {QStringLiteral("demo-open"), QStringLiteral("Демо-плейс доступен"), QStringLiteral("Откройте BloxBack Demo Island и посмотрите демо-сцену"), QStringLiteral("place"), QStringLiteral("demo"), QStringLiteral("1 ч назад"), true},
-        {QStringLiteral("release"), QStringLiteral("PRERELEASE BUILD v1"), QStringLiteral("Спасибо, что тестируете раннюю сборку клиента"), QStringLiteral("settings"), QString(), QStringLiteral("сегодня"), false}
+        {QStringLiteral("release"), QStringLiteral("BloxBack 1.0.2"), QStringLiteral("Спасибо, что тестируете сборку клиента"), QStringLiteral("settings"), QString(), QStringLiteral("сегодня"), false}
     };
 
     m_threads = {
