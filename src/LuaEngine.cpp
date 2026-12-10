@@ -65,6 +65,7 @@ int engineSearcher(lua_State *state)
     lua_pushfstring(state, "\n\tno BloxBack engine module '%s'", module.toUtf8().constData());
     return 1;
 }
+} // namespace
 
 LuaEngine *LuaEngine::self(lua_State *state)
 {

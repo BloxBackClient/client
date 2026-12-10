@@ -24,7 +24,7 @@ GameView::GameView(const QString &placeId, const QString &username, const QStrin
     setMinimumSize(640, 420);
 
     m_engine = new LuaEngine(this);
-    connect(m_engine, &LuaEngine::leaveRequested, this, &GameView::leaveRequested);
+    connect(m_engine, &LuaEngine::quitRequested, this, &GameView::leaveRequested);
     m_ready = m_engine->load();
     if (m_ready)
         m_engine->start(placeId, username, clientVersion, qMax(640, width()), qMax(420, height()));
