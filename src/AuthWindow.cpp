@@ -113,10 +113,6 @@ QWidget *AuthWindow::buildNavBar()
     brand->setObjectName(QStringLiteral("AuthBrand"));
     layout->addWidget(brand);
 
-    auto *version = new QLabel(Store::versionLabel(), nav);
-    version->setObjectName(QStringLiteral("AuthVersion"));
-    layout->addWidget(version);
-    layout->addSpacing(10);
 
     auto *play = new QPushButton(QStringLiteral("Play"), nav);
     play->setObjectName(QStringLiteral("AuthNavLink"));
@@ -149,14 +145,14 @@ QWidget *AuthWindow::buildNavBar()
     m_navUser = new QLineEdit(nav);
     m_navUser->setObjectName(QStringLiteral("AuthNavField"));
     m_navUser->setPlaceholderText(L(QStringLiteral("Имя пользователя")));
-    m_navUser->setFixedWidth(152);
+    m_navUser->setFixedWidth(140);
     layout->addWidget(m_navUser);
 
     m_navPass = new QLineEdit(nav);
     m_navPass->setObjectName(QStringLiteral("AuthNavField"));
     m_navPass->setPlaceholderText(L(QStringLiteral("Пароль")));
     m_navPass->setEchoMode(QLineEdit::Password);
-    m_navPass->setFixedWidth(132);
+    m_navPass->setFixedWidth(120);
     layout->addWidget(m_navPass);
 
     auto *login = new QPushButton(L(QStringLiteral("Вход")), nav);
@@ -268,30 +264,6 @@ QWidget *AuthWindow::buildCard()
     m_forms->addWidget(buildRegisterForm());
     m_forms->addWidget(buildLoginForm());
     layout->addWidget(m_forms);
-
-    auto *dividerRow = new QHBoxLayout;
-    auto *leftLine = new QFrame(card);
-    leftLine->setFixedHeight(1);
-    leftLine->setStyleSheet(QStringLiteral("background: #E1E7ED;"));
-    auto *orLabel = new QLabel(L(QStringLiteral("или")), card);
-    orLabel->setObjectName(QStringLiteral("AuthDivider"));
-    auto *rightLine = new QFrame(card);
-    rightLine->setFixedHeight(1);
-    rightLine->setStyleSheet(QStringLiteral("background: #E1E7ED;"));
-    dividerRow->addWidget(leftLine, 1);
-    dividerRow->addWidget(orLabel);
-    dividerRow->addWidget(rightLine, 1);
-    layout->addLayout(dividerRow);
-
-    auto *demo = new QPushButton(L(QStringLiteral("Войти в демо-режим")), card);
-    demo->setObjectName(QStringLiteral("AuthGhost"));
-    demo->setCursor(Qt::PointingHandCursor);
-    demo->setToolTip(L(QStringLiteral("Демо-профиль SanNS_Tale без регистрации")));
-    layout->addWidget(demo);
-    connect(demo, &QPushButton::clicked, this, [this] {
-        Store::instance().loginGuest();
-        finishAuth();
-    });
 
     auto *note = new QLabel(L(QStringLiteral("Данные аккаунта хранятся только на этом компьютере.")), card);
     note->setObjectName(QStringLiteral("AuthCardSub"));
@@ -453,7 +425,7 @@ QWidget *AuthWindow::buildLoginForm()
     layout->addWidget(forgot, 0, Qt::AlignLeft);
     connect(forgot, &QPushButton::clicked, this, [this] {
         Dialogs::message(this, L(QStringLiteral("Восстановление пароля")),
-                         L(QStringLiteral("В этой сборке ещё нет сервера и восстановления по почте. Пароль хранится только на этом компьютере.\n\nЕсли пароль утерян, создайте новый аккаунт или войдите в демо-режим.")));
+                         L(QStringLiteral("В этой сборке ещё нет сервера и восстановления по почте. Пароль хранится только на этом компьютере.\n\nЕсли пароль утерян, создайте новый аккаунт.")));
     });
 
     auto *hint = new QLabel(L(QStringLiteral("Нет аккаунта? Переключитесь на вкладку «Регистрация».")), page);

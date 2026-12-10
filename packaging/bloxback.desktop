@@ -2,7 +2,7 @@
 Type=Application
 Name=BloxBack
 GenericName=Social game client
-Comment=BloxBack client — PRERELEASE BUILD v1
+Comment=BloxBack client — BUILD v1.0.2
 Exec=BloxBack %U
 Icon=bloxback
 Terminal=false

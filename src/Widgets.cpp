@@ -1107,7 +1107,7 @@ PageBase::PageBase(QWidget *parent)
     m_body = new QVBoxLayout(m_center);
     m_body->setContentsMargins(26, 24, 26, 24);
     m_body->setSpacing(16);
-    outer->addWidget(m_center, 1);
+    outer->addWidget(m_center, 20);
     outer->addStretch(1);
 
     setWidget(canvas);
@@ -1508,7 +1508,7 @@ void NavBar::resizeEvent(QResizeEvent *event)
 {
     QFrame::resizeEvent(event);
     if (m_versionLabel)
-        m_versionLabel->setVisible(width() >= 1240);
+        m_versionLabel->setVisible(width() >= 1360);
 }
 
 QFrame *makeCard(QWidget *parent)
@@ -1571,7 +1571,7 @@ QWidget *makeFooter(QWidget *parent)
     layout->setContentsMargins(0, 12, 0, 0);
     layout->setSpacing(10);
 
-    auto *version = new QLabel(QStringLiteral("BloxBack · %1 · v1.0.0").arg(Store::versionLabel()), footer);
+    auto *version = new QLabel(QStringLiteral("BloxBack · %1 · v%2").arg(Store::versionLabel(), Store::version()), footer);
     version->setObjectName(QStringLiteral("Small"));
     layout->addWidget(version);
     layout->addStretch(1);
