@@ -1,5 +1,7 @@
 ﻿#include "LuaEngine.h"
 
+#include "NetworkSession.h"
+
 #include <QFile>
 #include <QFont>
 #include <QFontMetricsF>
@@ -104,6 +106,56 @@ void LuaEngine::reportError(const char *method)
         message = QStringLiteral("%1: %2").arg(QString::fromLatin1(method), message);
     lua_pop(m_state, 1);
     setError(message);
+}
+
+void LuaEngine::setNetwork(NetworkSession *session)
+{
+    m_net = session;
+    if (!session)
+        return;
+    connect(session, &NetworkSession::peerJoined, this, [this](int id, const QString &name) {
+        dispatch(QStringLiteral("netSystem"), {QStringLiteral("peer_joined"), id, name});
+    });
+    connect(session, &NetworkSession::peerLeft, this, [this](int id) {
+        dispatch(QStringLiteral("netSystem"), {QStringLiteral("peer_left"), id, QString()});
+    });
+    connect(session, &NetworkSession::peerLine, this, [this](int id, const QString &line) {
+        dispatch(QStringLiteral("netPeer"), {id, line});
+    });
+    connect(session, &NetworkSession::serverLine, this, [this](const QString &line) {
+        dispatch(QStringLiteral("netServerLine"), {line});
+    });
+    connect(session, &NetworkSession::closed, this, [this](const QString &code, const QString &reason) {
+        dispatch(QStringLiteral("netClosed"), {code, reason});
+    });
+}
+
+void LuaEngine::dispatch(const QString &method, const QVariantList &arguments)
+{
+    if (!m_state || m_engineRef == -1) {
+        m_pending.append(qMakePair(method, arguments));
+        return;
+    }
+    const int base = lua_gettop(m_state);
+    for (const QVariant &value : arguments) {
+        switch (value.typeId()) {
+        case QMetaType::Int:
+            lua_pushinteger(m_state, value.toInt());
+            break;
+        case QMetaType::Double:
+            lua_pushnumber(m_state, value.toDouble());
+            break;
+        case QMetaType::Bool:
+            lua_pushboolean(m_state, value.toBool());
+            break;
+        default:
+            lua_pushstring(m_state, value.toString().toUtf8().constData());
+            break;
+        }
+    }
+    const QByteArray name = method.toUtf8();
+    call(name.constData(), static_cast<int>(arguments.size()));
+    lua_settop(m_state, base);
 }
 
 bool LuaEngine::load()
@@ -333,6 +385,60 @@ void LuaEngine::installBindings()
         return 1;
     });
 
+    add("net_broadcast", [](lua_State *state) -> int {
+        LuaEngine *engine = LuaEngine::self(state);
+        if (engine->m_net)
+            engine->m_net->broadcast(luaString(state, 1));
+        return 0;
+    });
+    add("net_broadcast_except", [](lua_State *state) -> int {
+        LuaEngine *engine = LuaEngine::self(state);
+        if (engine->m_net)
+            engine->m_net->broadcast(luaString(state, 2),
+                                     static_cast<int>(luaL_optinteger(state, 1, -1)));
+        return 0;
+    });
+    add("net_send_to", [](lua_State *state) -> int {
+        LuaEngine *engine = LuaEngine::self(state);
+        if (engine->m_net)
+            engine->m_net->sendToPeer(static_cast<int>(luaL_checkinteger(state, 1)),
+                                      luaString(state, 2));
+        return 0;
+    });
+    add("net_send", [](lua_State *state) -> int {
+        LuaEngine *engine = LuaEngine::self(state);
+        if (engine->m_net)
+            engine->m_net->sendToServer(luaString(state, 1));
+        return 0;
+    });
+    add("net_kick", [](lua_State *state) -> int {
+        LuaEngine *engine = LuaEngine::self(state);
+        if (engine->m_net)
+            engine->m_net->kickPeer(static_cast<int>(luaL_checkinteger(state, 1)),
+                                    luaString(state, 2), luaString(state, 3));
+        return 0;
+    });
+    add("net_ban", [](lua_State *state) -> int {
+        LuaEngine *engine = LuaEngine::self(state);
+        if (engine->m_net)
+            engine->m_net->banPeer(static_cast<int>(luaL_checkinteger(state, 1)),
+                                   luaString(state, 2), luaString(state, 3),
+                                   static_cast<int>(luaL_optinteger(state, 4, 60)));
+        return 0;
+    });
+    add("net_shutdown", [](lua_State *state) -> int {
+        LuaEngine *engine = LuaEngine::self(state);
+        NetworkSession *session = engine->m_net;
+        if (session)
+            QTimer::singleShot(0, session, [session] { session->shutdown(); });
+        return 0;
+    });
+    add("net_peers", [](lua_State *state) -> int {
+        LuaEngine *engine = LuaEngine::self(state);
+        lua_pushinteger(state, engine->m_net ? engine->m_net->peerCount() : 0);
+        return 1;
+    });
+
     // Table is already the host table on the stack.
     lua_setglobal(m_state, "host");
 }
@@ -356,7 +462,7 @@ QString LuaEngine::readPlace(const QString &id, QString *error) const
 }
 
 void LuaEngine::start(const QString &placeId, const QString &username, const QString &clientVersion,
-                      int width, int height)
+                      const QString &mode, int width, int height)
 {
     if (!m_state && !load())
         return;
@@ -375,6 +481,8 @@ void LuaEngine::start(const QString &placeId, const QString &username, const QSt
     lua_setfield(m_state, -2, "username");
     lua_pushstring(m_state, clientVersion.toUtf8().constData());
     lua_setfield(m_state, -2, "clientVersion");
+    lua_pushstring(m_state, mode.toUtf8().constData());
+    lua_setfield(m_state, -2, "mode");
 
     if (lua_pcall(m_state, 2, 1, 0) != LUA_OK) {
         reportError("Engine.new");
@@ -394,6 +502,11 @@ void LuaEngine::start(const QString &placeId, const QString &username, const QSt
     }
     lua_settop(m_state, 0);
     m_stateCache = QStringLiteral("loading");
+
+    const auto pending = m_pending;
+    m_pending.clear();
+    for (const auto &entry : pending)
+        dispatch(entry.first, entry.second);
 }
 
 void LuaEngine::resize(int width, int height)

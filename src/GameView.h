@@ -5,13 +5,15 @@
 
 class QTimer;
 class LuaEngine;
+class NetworkSession;
 
 class GameView : public QWidget
 {
     Q_OBJECT
 public:
     explicit GameView(const QString &placeId, const QString &username,
-                      const QString &clientVersion, QWidget *parent = nullptr);
+                      const QString &clientVersion, const QString &mode,
+                      NetworkSession *session, QWidget *parent = nullptr);
     ~GameView() override;
 
     QString engineError() const;

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(BloxBackClient VERSION 1.0.2 LANGUAGES C CXX)
+project(BloxBackClient VERSION 1.0.3 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,7 +10,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Network)
 
 # Embedded Lua 5.4 interpreter (MIT) used by the BloxBack engine.
 set(LUA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua")
@@ -30,18 +30,14 @@ set(BLOXBACK_SOURCES
     src/I18n.cpp
     src/Store.h
     src/Store.cpp
-    src/Widgets.h
-    src/Widgets.cpp
-    src/Dialogs.h
-    src/Dialogs.cpp
     src/AuthWindow.h
     src/AuthWindow.cpp
-    src/Pages.h
-    src/Pages.cpp
-    src/SocialPages.cpp
-    src/SettingsPage.cpp
     src/MainWindow.h
     src/MainWindow.cpp
+    src/NetworkSession.h
+    src/NetworkSession.cpp
+    src/ServerBrowser.h
+    src/ServerBrowser.cpp
     src/LuaEngine.h
     src/LuaEngine.cpp
     src/GameView.h
@@ -62,12 +58,12 @@ set_target_properties(BloxBackClient PROPERTIES
     MACOSX_BUNDLE FALSE
 )
 
-target_link_libraries(BloxBackClient PRIVATE Qt6::Widgets bloxback_lua)
+target_link_libraries(BloxBackClient PRIVATE Qt6::Widgets Qt6::Network bloxback_lua)
 
 target_compile_definitions(BloxBackClient PRIVATE
-    BLOXBACK_VERSION="1.0.2"
+    BLOXBACK_VERSION="1.0.3"
     BLOXBACK_ENGINE_VERSION="1.0.0"
-    BLOXBACK_BUILD_LABEL="BUILD v1.0.2"
+    BLOXBACK_BUILD_LABEL="BUILD v1.0.3"
 )
 
 if(MSVC)
@@ -103,5 +99,5 @@ install(FILES README.md LICENSE
 
 install(FILES assets/fonts/OFL.txt
     DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/bloxback-client"
-    RENAME OFL-SourceSans3.txt
+    RENAME "OFL-SourceSans3.txt"
 )

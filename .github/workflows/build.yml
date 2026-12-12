@@ -93,7 +93,7 @@ jobs:
               https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage; then
             chmod +x appimagetool
             if ! ./appimagetool --appimage-extract-and-run --no-appstream AppDir \
-                "dist/BloxBack-1.0.2-linux-x86_64.AppImage"; then
+                "dist/BloxBack-1.0.3-linux-x86_64.AppImage"; then
               echo "::warning::AppImage packaging failed; portable tar.gz will be uploaded instead"
             fi
           else
@@ -101,7 +101,7 @@ jobs:
           fi
 
           if ! ls dist/*.AppImage >/dev/null 2>&1; then
-            tar -C AppDir/usr -czf dist/BloxBack-1.0.2-linux-x86_64-portable.tar.gz .
+            tar -C AppDir/usr -czf dist/BloxBack-1.0.3-linux-x86_64-portable.tar.gz .
           fi
 
           ls -lh dist
@@ -144,12 +144,12 @@ jobs:
           windeployqt --release --compiler-runtime --no-translations "dist/BloxBack.exe"
           Copy-Item "README.md" "dist/README.md" -Force
           Copy-Item "LICENSE" "dist/LICENSE" -Force
-          Compress-Archive -Path "dist/*" -DestinationPath "BloxBack-1.0.2-win64.zip" -Force
+          Compress-Archive -Path "dist/*" -DestinationPath "BloxBack-1.0.3-win64.zip" -Force
           Get-ChildItem dist | Select-Object Name, Length
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: BloxBack-windows-x64
-          path: BloxBack-1.0.2-win64.zip
+          path: BloxBack-1.0.3-win64.zip
           if-no-files-found: error

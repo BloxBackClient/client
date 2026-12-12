@@ -7,6 +7,9 @@
 #include <QString>
 
 #include <QList>
+#include <QVariantList>
+
+class NetworkSession;
 
 class QPainter;
 struct lua_State;
@@ -21,8 +24,10 @@ public:
     bool load();
     QString lastError() const { return m_error; }
 
+    void setNetwork(NetworkSession *session);
+
     void start(const QString &placeId, const QString &username, const QString &clientVersion,
-               int width, int height);
+               const QString &mode, int width, int height);
     void resize(int width, int height);
     void tick(double dt);
     void draw(QPainter *painter, const QSize &size);
@@ -47,6 +52,7 @@ signals:
 private:
     bool call(const char *method, int argumentCount, int resultCount = 0);
     void reportError(const char *method);
+    void dispatch(const QString &method, const QVariantList &arguments);
     void installBindings();
     void setError(const QString &error);
     static LuaEngine *self(lua_State *state);
@@ -75,6 +81,9 @@ private:
     int m_paintWidth = 0;
     int m_paintHeight = 0;
     QList<bool> m_clipStack;
+    QSize m_size = QSize(1280, 720);
+    NetworkSession *m_net = nullptr;
+    QList<QPair<QString, QVariantList>> m_pending;
 
     QString m_stateCache;
     QString m_titleCache;

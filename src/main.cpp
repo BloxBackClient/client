@@ -49,7 +49,7 @@ int main(int argc, char *argv[])
     loadFonts();
     Store::instance().init();
     I18n::instance().setLanguage(Store::instance().language());
-    Theme::setCurrentId(Store::instance().theme());
+    Theme::setCurrentId(QStringLiteral("classic"));
 
     app.setStyleSheet(Theme::styleSheet());
     QPalette palette = app.palette();
@@ -57,18 +57,26 @@ int main(int argc, char *argv[])
     app.setPalette(palette);
 
     auto *auth = new AuthWindow;
-    QObject::connect(auth, &AuthWindow::authenticated, &app, [auth, &app] {
+    auto openMain = [auth] {
         auto *window = new MainWindow;
         window->show();
+        window->raise();
+        window->activateWindow();
         auth->hide();
-        QObject::connect(window, &MainWindow::loggedOut, &app, [auth, window] {
+        QObject::connect(window, &MainWindow::loggedOut, auth, [auth, window] {
             auth->prepareForShow();
             auth->show();
             auth->raise();
             window->deleteLater();
         });
-    });
+    };
 
-    auth->show();
+    QObject::connect(auth, &AuthWindow::authenticated, &app, openMain);
+
+    if (Store::instance().isLoggedIn())
+        openMain();
+    else
+        auth->show();
+
     return app.exec();
 }

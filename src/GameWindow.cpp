@@ -9,18 +9,35 @@
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 GameWindow::GameWindow(const QString &placeTitle, const QString &placeId, const QString &username,
-                       QWidget *parent)
+                       NetworkSession::Mode mode, const QString &host, quint16 port,
+                       const QString &serverName, QWidget *parent)
     : QWidget(parent, Qt::Window)
+    , m_mode(mode)
 {
     setAttribute(Qt::WA_DeleteOnClose, true);
     setWindowTitle(placeTitle + QStringLiteral(" — BloxBack"));
     setWindowIcon(QIcon(QStringLiteral(":/assets/images/logo.png")));
     setMinimumSize(800, 560);
     resize(1160, 720);
+
+    m_session = new NetworkSession(this);
+    bool started = false;
+    if (mode == NetworkSession::Mode::Host)
+        started = m_session->startHost(serverName, placeId, username);
+    else if (mode == NetworkSession::Mode::Client)
+        started = m_session->startClient(host, port, username);
+
+    if (!started) {
+        QMessageBox::warning(this, QStringLiteral("BloxBack"),
+                             QStringLiteral("Не удалось запустить локальный сервер."));
+        QTimer::singleShot(0, this, &QWidget::close);
+    }
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -35,14 +52,14 @@ GameWindow::GameWindow(const QString &placeTitle, const QString &placeId, const 
         "QLabel#GamePlace { font-size: 14px; font-weight: bold; }"
         "QLabel#GameHint { color: #9FB0C0; font-size: 11px; }"
         "QLabel#GameEngine { color: #7FD3FF; font-size: 10px; font-weight: bold; "
-        "background: #24384A; border-radius: 3px; padding: 2px 6px; }"));
+        "background: #24384A; border-radius: 3px; padding: 2px 6px; }"
+        "QLabel#GameStatus { color: #7EDB8B; font-size: 11px; }"));
     auto *barLayout = new QHBoxLayout(bar);
     barLayout->setContentsMargins(12, 0, 10, 0);
     barLayout->setSpacing(10);
 
     auto *logo = new QLabel(bar);
-    logo->setPixmap(QIcon(QStringLiteral(":/assets/images/logo.png"))
-                        .pixmap(QSize(24, 24)));
+    logo->setPixmap(QIcon(QStringLiteral(":/assets/images/logo.png")).pixmap(QSize(24, 24)));
     logo->setFixedSize(24, 24);
     barLayout->addWidget(logo);
 
@@ -54,9 +71,19 @@ GameWindow::GameWindow(const QString &placeTitle, const QString &placeId, const 
     engineBadge->setObjectName(QStringLiteral("GameEngine"));
     barLayout->addWidget(engineBadge);
 
+    m_statusLabel = new QLabel(bar);
+    m_statusLabel->setObjectName(QStringLiteral("GameStatus"));
+    if (mode == NetworkSession::Mode::Host)
+        m_statusLabel->setText(QStringLiteral("%1 · порт %2").arg(serverName).arg(m_session->port()));
+    else if (mode == NetworkSession::Mode::Client)
+        m_statusLabel->setText(QStringLiteral("Подключение к %1").arg(serverName));
+    else
+        m_statusLabel->setText(QStringLiteral("Локальная игра"));
+    barLayout->addWidget(m_statusLabel);
+
     barLayout->addStretch(1);
 
-    auto *hint = new QLabel(L(QStringLiteral("U — эмоции · / — чат · Esc — выйти")), bar);
+    auto *hint = new QLabel(L(QStringLiteral("U — эмоции · / — чат · ЛКМ — выстрел · Esc — настройки")), bar);
     hint->setObjectName(QStringLiteral("GameHint"));
     barLayout->addWidget(hint);
 
@@ -72,7 +99,10 @@ GameWindow::GameWindow(const QString &placeTitle, const QString &placeId, const 
 
     layout->addWidget(bar);
 
-    m_view = new GameView(placeId, username, Store::version(), this);
+    const QString modeName = mode == NetworkSession::Mode::Host ? QStringLiteral("host")
+        : mode == NetworkSession::Mode::Client ? QStringLiteral("client")
+                                               : QStringLiteral("offline");
+    m_view = new GameView(placeId, username, Store::version(), modeName, m_session, this);
     layout->addWidget(m_view, 1);
 
     connect(leave, &QPushButton::clicked, this, &QWidget::close);
@@ -88,6 +118,8 @@ void GameWindow::showEvent(QShowEvent *event)
 
 void GameWindow::closeEvent(QCloseEvent *event)
 {
+    if (m_session)
+        m_session->shutdown();
     emit closed();
     QWidget::closeEvent(event);
 }

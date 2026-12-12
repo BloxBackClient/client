@@ -1,491 +1,354 @@
 #include "MainWindow.h"
-#include "Dialogs.h"
+
 #include "GameWindow.h"
 #include "I18n.h"
-#include "Pages.h"
+#include "NetworkSession.h"
+#include "ServerBrowser.h"
 #include "Store.h"
-#include "Theme.h"
-#include "Widgets.h"
 
-#include <QAction>
-#include <QApplication>
-#include <QCursor>
+#include <QComboBox>
+#include <QDialog>
+#include <QFrame>
+#include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
-#include <QMenu>
-#include <QPalette>
-#include <QResizeEvent>
-#include <QStackedWidget>
-#include <QTimer>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QSettings>
 #include <QVBoxLayout>
+
+namespace
+{
+QString serverNumberName(int number)
+{
+    return QStringLiteral("LOCALSERVER #%1").arg(number);
+}
+} // namespace
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
     setWindowTitle(QStringLiteral("BloxBack — %1").arg(Store::versionLabel()));
     setWindowIcon(QIcon(QStringLiteral(":/assets/images/logo.png")));
-    setMinimumSize(1120, 720);
-    resize(1280, 840);
-    m_lastTheme = Theme::currentId();
-
+    setMinimumSize(960, 640);
+    resize(1120, 760);
+    m_browser = new ServerBrowser(this);
     buildUi();
-    connectPages();
-    updateUserChrome();
-    navigate(QStringLiteral("home"));
-    updateNavBadges();
-
-    connect(&Store::instance(), &Store::profileChanged, this, &MainWindow::updateUserChrome);
-    connect(&Store::instance(), &Store::settingsChanged, this, &MainWindow::applyTheme);
-    connect(&Store::instance(), &Store::equipmentChanged, this, &MainWindow::updateUserChrome);
-    connect(&Store::instance(), &Store::messagesChanged, this, &MainWindow::updateNavBadges);
-    connect(&Store::instance(), &Store::notificationsChanged, this, &MainWindow::updateNavBadges);
-    connect(&I18n::instance(), &I18n::languageChanged, this, [this] {
-        QTimer::singleShot(50, this, &MainWindow::rebuildUi);
-    });
-
-    m_toastTimer = new QTimer(this);
-    m_toastTimer->setSingleShot(true);
-    m_toastTimer->setInterval(2600);
-    connect(m_toastTimer, &QTimer::timeout, this, [this] {
-        if (m_toast)
-            m_toast->hide();
-    });
-
-    m_toast = new QLabel(this);
-    m_toast->setObjectName(QStringLiteral("Toast"));
-    m_toast->setAlignment(Qt::AlignCenter);
-    m_toast->setStyleSheet(QStringLiteral("background: #1F2C39; color: #FFFFFF; border-radius: 4px; padding: 9px 16px; font-size: 13px;"));
-    m_toast->hide();
-
-    QTimer::singleShot(700, this, &MainWindow::showDemoOnFirstRun);
+    connect(m_browser, &ServerBrowser::serversChanged, this, &MainWindow::refreshServers);
+    refreshServers();
 }
 
 void MainWindow::buildUi()
 {
-    auto *root = new QWidget(this);
-    root->setObjectName(QStringLiteral("AppRoot"));
-    auto *layout = new QVBoxLayout(root);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
+    setStyleSheet(QStringLiteral(
+        "QMainWindow, QWidget#Body { background: #E4E7EA; }"
+        "QFrame#Nav { background: #1B2A38; border: none; }"
+        "QLabel { color: #1F2A36; }"
+        "QLabel#Brand { color: #FFFFFF; font-size: 18px; font-weight: bold; }"
+        "QLabel#Nick { color: #FFFFFF; font-size: 13px; font-weight: bold; }"
+        "QLabel#Muted { color: #6B7A88; font-size: 12px; }"
+        "QLabel#Title { color: #1F2A36; font-size: 24px; font-weight: bold; }"
+        "QLabel#Section { color: #1F2A36; font-size: 15px; font-weight: bold; }"
+        "QFrame#Card { background: #FFFFFF; border: 1px solid #C9D0D6; border-radius: 4px; }"
+        "QFrame#ServerRow { background: #F7F9FA; border: 1px solid #D5DCE2; border-radius: 3px; }"
+        "QPushButton#Play { background: #00A651; color: #FFFFFF; border: none; border-radius: 3px;"
+        " padding: 12px 28px; font-size: 16px; font-weight: bold; }"
+        "QPushButton#Play:hover { background: #0BB85C; }"
+        "QPushButton#Create { background: #2F7EC4; color: #FFFFFF; border: none; border-radius: 3px;"
+        " padding: 10px 18px; font-size: 13px; font-weight: bold; }"
+        "QPushButton#Create:hover { background: #3C8FD8; }"
+        "QPushButton#Join { background: #00A651; color: #FFFFFF; border: none; border-radius: 3px;"
+        " padding: 7px 18px; font-weight: bold; }"
+        "QPushButton#Join:hover { background: #0BB85C; }"
+        "QPushButton#NavButton { background: transparent; color: #E8F2FB; border: none;"
+        " padding: 6px 12px; font-size: 13px; font-weight: bold; }"
+        "QPushButton#NavButton:hover { background: #2A3B4C; border-radius: 3px; }"));
 
-    m_nav = new NavBar(root);
-    layout->addWidget(m_nav);
+    auto *central = new QWidget(this);
+    auto *root = new QVBoxLayout(central);
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(0);
 
-    m_stack = new QStackedWidget(root);
-    m_home = new HomePage(m_stack);
-    m_games = new GamesPage(m_stack);
-    m_search = new SearchPage(m_stack);
-    m_place = new PlacePage(m_stack);
-    m_catalog = new CatalogPage(m_stack);
-    m_develop = new DevelopPage(m_stack);
-    m_robux = new RobuxPage(m_stack);
-    m_friends = new FriendsPage(m_stack);
-    m_profile = new ProfilePage(m_stack);
-    m_settings = new SettingsPage(m_stack);
-    m_messages = new MessagesPage(m_stack);
-    m_avatar = new AvatarPage(m_stack);
-    m_groups = new GroupsPage(m_stack);
-    m_notifications = new NotificationsPage(m_stack);
+    auto *nav = new QFrame(central);
+    nav->setObjectName(QStringLiteral("Nav"));
+    nav->setFixedHeight(54);
+    auto *navLayout = new QHBoxLayout(nav);
+    navLayout->setContentsMargins(16, 0, 12, 0);
+    navLayout->setSpacing(10);
 
-    m_stack->addWidget(m_home);
-    m_stack->addWidget(m_games);
-    m_stack->addWidget(m_search);
-    m_stack->addWidget(m_place);
-    m_stack->addWidget(m_catalog);
-    m_stack->addWidget(m_develop);
-    m_stack->addWidget(m_robux);
-    m_stack->addWidget(m_friends);
-    m_stack->addWidget(m_profile);
-    m_stack->addWidget(m_settings);
-    m_stack->addWidget(m_messages);
-    m_stack->addWidget(m_avatar);
-    m_stack->addWidget(m_groups);
-    m_stack->addWidget(m_notifications);
-    layout->addWidget(m_stack, 1);
+    auto *logo = new QLabel(nav);
+    logo->setPixmap(QIcon(QStringLiteral(":/assets/images/logo.png")).pixmap(QSize(26, 26)));
+    logo->setFixedSize(26, 26);
+    navLayout->addWidget(logo);
 
-    setCentralWidget(root);
-}
+    auto *brand = new QLabel(QStringLiteral("BloxBack"), nav);
+    brand->setObjectName(QStringLiteral("Brand"));
+    navLayout->addWidget(brand);
+    navLayout->addStretch(1);
 
-void MainWindow::connectPages()
-{
-    connect(m_nav, &NavBar::homeClicked, this, [this] {
-        navigate(QStringLiteral("home"));
-    });
-    connect(m_nav, &NavBar::sectionClicked, this, [this](const QString &route) {
-        navigate(route);
-    });
-    connect(m_nav, &NavBar::searchChanged, this, &MainWindow::performSearch);
-    connect(m_nav, &NavBar::profileClicked, this, &MainWindow::showUserMenu);
-    connect(m_nav, &NavBar::settingsClicked, this, [this] {
-        navigate(QStringLiteral("settings"));
-    });
-    connect(m_nav, &NavBar::friendsClicked, this, [this] {
-        navigate(QStringLiteral("friends"));
-    });
-    connect(m_nav, &NavBar::robuxClicked, this, [this] {
-        navigate(QStringLiteral("robux"));
-    });
-    connect(m_nav, &NavBar::notificationsClicked, this, [this] {
-        navigate(QStringLiteral("notifications"));
-    });
-    connect(m_nav, &NavBar::messagesClicked, this, [this] {
-        navigate(QStringLiteral("messages"));
-    });
+    m_nickLabel = new QLabel(Store::instance().profile().username, nav);
+    m_nickLabel->setObjectName(QStringLiteral("Nick"));
+    navLayout->addWidget(m_nickLabel);
 
-    connect(m_home, &HomePage::openPlace, this, [this](const QString &id) {
-        navigate(QStringLiteral("place"), id);
-    });
-    connect(m_home, &HomePage::openGames, this, [this] {
-        navigate(QStringLiteral("games"));
-    });
-    connect(m_home, &HomePage::openFriends, this, [this] {
-        navigate(QStringLiteral("friends"));
-    });
-    connect(m_home, &HomePage::openProfile, this, [this] {
-        navigate(QStringLiteral("profile"));
-    });
-    connect(m_home, &HomePage::demoInfo, this, &MainWindow::showDemoIntro);
+    auto *settings = new QPushButton(QStringLiteral("Настройки"), nav);
+    settings->setObjectName(QStringLiteral("NavButton"));
+    settings->setCursor(Qt::PointingHandCursor);
+    navLayout->addWidget(settings);
 
-    connect(m_games, &GamesPage::openPlace, this, [this](const QString &id) {
-        navigate(QStringLiteral("place"), id);
-    });
-    connect(m_search, &SearchPage::openPlace, this, [this](const QString &id) {
-        navigate(QStringLiteral("place"), id);
-    });
+    auto *logout = new QPushButton(QStringLiteral("Выйти"), nav);
+    logout->setObjectName(QStringLiteral("NavButton"));
+    logout->setCursor(Qt::PointingHandCursor);
+    navLayout->addWidget(logout);
+    root->addWidget(nav);
 
-    connect(m_place, &PlacePage::backRequested, this, [this] {
-        navigate(m_placeReturn.isEmpty() ? QStringLiteral("home") : m_placeReturn);
-    });
-    connect(m_place, &PlacePage::playRequested, this, &MainWindow::playPlace);
-    connect(m_place, &PlacePage::openPlace, this, [this](const QString &id) {
-        navigate(QStringLiteral("place"), id);
-    });
-    connect(m_place, &PlacePage::notify, this, &MainWindow::showToast);
+    auto *body = new QWidget(central);
+    body->setObjectName(QStringLiteral("Body"));
+    auto *bodyOuter = new QHBoxLayout(body);
+    bodyOuter->setContentsMargins(28, 22, 28, 16);
+    auto *column = new QVBoxLayout;
+    column->setSpacing(16);
+    bodyOuter->addStretch(1);
+    bodyOuter->addLayout(column, 6);
+    bodyOuter->addStretch(1);
+    root->addWidget(body, 1);
 
-    connect(m_develop, &DevelopPage::openPlace, this, [this](const QString &id) {
-        navigate(QStringLiteral("place"), id);
-    });
-    connect(m_robux, &RobuxPage::goHome, this, [this] {
-        navigate(QStringLiteral("home"));
-    });
-    connect(m_friends, &FriendsPage::notify, this, &MainWindow::showToast);
-    connect(m_profile, &ProfilePage::openSettings, this, [this] {
-        navigate(QStringLiteral("settings"));
-    });
-    connect(m_profile, &ProfilePage::openPlace, this, [this](const QString &id) {
-        navigate(QStringLiteral("place"), id);
-    });
-    connect(m_profile, &ProfilePage::createAccount, this, [this] {
+    auto *card = new QFrame(body);
+    card->setObjectName(QStringLiteral("Card"));
+    auto *cardLayout = new QHBoxLayout(card);
+    cardLayout->setContentsMargins(16, 16, 18, 16);
+    cardLayout->setSpacing(18);
+
+    auto *cover = new QLabel(card);
+    cover->setFixedSize(300, 180);
+    cover->setPixmap(QIcon(QStringLiteral(":/assets/images/place-test.jpg"))
+                         .pixmap(QSize(300, 180))
+                         .scaled(300, 180, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+    cover->setStyleSheet(QStringLiteral("border-radius: 4px; background: #D5DCE2;"));
+    cardLayout->addWidget(cover);
+
+    auto *info = new QVBoxLayout;
+    info->setSpacing(6);
+    auto *title = new QLabel(QStringLiteral("BloxBack Arena"), card);
+    title->setObjectName(QStringLiteral("Title"));
+    info->addWidget(title);
+
+    auto *creator = new QLabel(QStringLiteral("от BloxBack Team · ровная арена"), card);
+    creator->setObjectName(QStringLiteral("Muted"));
+    info->addWidget(creator);
+
+    auto *description = new QLabel(QStringLiteral(
+        "Один ровный плейс и один пистолет у каждого. Стреляйте, умирайте, "
+        "возрождайтесь и играйте с другом в локальной сети через Radmin VPN. "
+        "Сервер появится в списке сам — без IP и кодов."), card);
+    description->setWordWrap(true);
+    description->setStyleSheet(QStringLiteral("color: #3B5266; font-size: 13px;"));
+    info->addWidget(description);
+    info->addStretch(1);
+
+    auto *buttons = new QHBoxLayout;
+    buttons->setSpacing(10);
+    auto *play = new QPushButton(QStringLiteral("Играть"), card);
+    play->setObjectName(QStringLiteral("Play"));
+    play->setCursor(Qt::PointingHandCursor);
+    buttons->addWidget(play);
+
+    auto *create = new QPushButton(QStringLiteral("Создать новый сервер"), card);
+    create->setObjectName(QStringLiteral("Create"));
+    create->setCursor(Qt::PointingHandCursor);
+    buttons->addWidget(create);
+    buttons->addStretch(1);
+    info->addLayout(buttons);
+
+    cardLayout->addLayout(info, 1);
+    column->addWidget(card);
+
+    auto *serversCard = new QFrame(body);
+    serversCard->setObjectName(QStringLiteral("Card"));
+    auto *serversLayout = new QVBoxLayout(serversCard);
+    serversLayout->setContentsMargins(16, 14, 16, 14);
+    serversLayout->setSpacing(8);
+
+    auto *serversTitle = new QLabel(QStringLiteral("Локальные серверы"), serversCard);
+    serversTitle->setObjectName(QStringLiteral("Section"));
+    serversLayout->addWidget(serversTitle);
+
+    auto *serversHint = new QLabel(QStringLiteral(
+        "Серверы видны всем в одной сети (Radmin VPN). Нажмите JOIN рядом с сервером друга."),
+        serversCard);
+    serversHint->setObjectName(QStringLiteral("Muted"));
+    serversHint->setWordWrap(true);
+    serversLayout->addWidget(serversHint);
+
+    m_serverLayout = new QVBoxLayout;
+    m_serverLayout->setSpacing(6);
+    serversLayout->addLayout(m_serverLayout);
+    column->addWidget(serversCard);
+    column->addStretch(1);
+
+    auto *footer = new QLabel(QStringLiteral("BloxBack %1 · Engine 1.0.0 · без серверов, только локальная сеть")
+                                  .arg(Store::versionLabel()), central);
+    footer->setObjectName(QStringLiteral("Muted"));
+    footer->setAlignment(Qt::AlignCenter);
+    root->addWidget(footer);
+    root->addSpacing(8);
+
+    setCentralWidget(central);
+
+    connect(play, &QPushButton::clicked, this, &MainWindow::play);
+    connect(create, &QPushButton::clicked, this, &MainWindow::createServer);
+    connect(settings, &QPushButton::clicked, this, &MainWindow::openSettings);
+    connect(logout, &QPushButton::clicked, this, [this] {
         Store::instance().logout();
         emit loggedOut();
     });
-    connect(m_settings, &SettingsPage::loggedOut, this, [this] {
-        emit loggedOut();
+    connect(&Store::instance(), &Store::authChanged, this, &MainWindow::updateProfile);
+}
+
+void MainWindow::updateProfile()
+{
+    if (m_nickLabel)
+        m_nickLabel->setText(Store::instance().profile().username);
+}
+
+void MainWindow::refreshServers()
+{
+    if (!m_serverLayout)
+        return;
+    while (QLayoutItem *item = m_serverLayout->takeAt(0)) {
+        if (item->widget())
+            item->widget()->deleteLater();
+        delete item;
+    }
+
+    const auto servers = m_browser->servers();
+    if (servers.isEmpty()) {
+        auto *empty = new QLabel(QStringLiteral(
+            "Серверов пока нет. Нажмите «Создать новый сервер» — друг увидит его в этом списке."));
+        empty->setObjectName(QStringLiteral("Muted"));
+        empty->setWordWrap(true);
+        m_serverLayout->addWidget(empty);
+        return;
+    }
+
+    for (const ServerInfo &server : servers) {
+        auto *row = new QFrame;
+        row->setObjectName(QStringLiteral("ServerRow"));
+        auto *layout = new QHBoxLayout(row);
+        layout->setContentsMargins(12, 8, 10, 8);
+        layout->setSpacing(12);
+
+        auto *name = new QLabel(server.name);
+        name->setStyleSheet(QStringLiteral("font-weight: bold; font-size: 14px; color: #1F2A36;"));
+        layout->addWidget(name);
+
+        auto *state = new QLabel(QStringLiteral("%1 / %2 игроков").arg(server.players).arg(server.maxPlayers));
+        state->setObjectName(QStringLiteral("Muted"));
+        layout->addWidget(state);
+
+        auto *place = new QLabel(server.place);
+        place->setObjectName(QStringLiteral("Muted"));
+        layout->addWidget(place);
+        layout->addStretch(1);
+
+        auto *address = new QLabel(server.address + QStringLiteral(":") + QString::number(server.port));
+        address->setObjectName(QStringLiteral("Muted"));
+        layout->addWidget(address);
+
+        auto *join = new QPushButton(QStringLiteral("JOIN"), row);
+        join->setObjectName(QStringLiteral("Join"));
+        join->setCursor(Qt::PointingHandCursor);
+        layout->addWidget(join);
+
+        ServerInfo copy = server;
+        connect(join, &QPushButton::clicked, this, [this, copy] { joinServer(copy); });
+        m_serverLayout->addWidget(row);
+    }
+}
+
+void MainWindow::play()
+{
+    const auto servers = m_browser->servers();
+    if (servers.isEmpty())
+        createServer();
+    else
+        joinServer(servers.first());
+}
+
+void MainWindow::createServer()
+{
+    QSettings settings;
+    const int number = settings.value(QStringLiteral("serverIndex"), 0).toInt() + 1;
+    settings.setValue(QStringLiteral("serverIndex"), number);
+
+    auto *window = new GameWindow(QStringLiteral("BloxBack Arena"), QStringLiteral("arena"),
+                                  Store::instance().profile().username,
+                                  NetworkSession::Mode::Host, QString(), 0,
+                                  serverNumberName(number), this);
+    window->show();
+    window->raise();
+    window->activateWindow();
+}
+
+void MainWindow::joinServer(const ServerInfo &server)
+{
+    auto *window = new GameWindow(server.name, QStringLiteral("arena"),
+                                  Store::instance().profile().username,
+                                  NetworkSession::Mode::Client, server.address, server.port,
+                                  server.name, this);
+    window->show();
+    window->raise();
+    window->activateWindow();
+}
+
+void MainWindow::openSettings()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(QStringLiteral("Настройки"));
+    dialog.setMinimumWidth(380);
+    auto *layout = new QVBoxLayout(&dialog);
+    layout->setContentsMargins(18, 18, 18, 14);
+    layout->setSpacing(10);
+
+    auto *title = new QLabel(QStringLiteral("Настройки"), &dialog);
+    title->setObjectName(QStringLiteral("Title"));
+    layout->addWidget(title);
+
+    auto *languageLabel = new QLabel(QStringLiteral("Язык"), &dialog);
+    layout->addWidget(languageLabel);
+    auto *language = new QComboBox(&dialog);
+    language->addItem(QStringLiteral("Русский"), QStringLiteral("ru"));
+    language->addItem(QStringLiteral("English"), QStringLiteral("en"));
+    language->setCurrentIndex(Store::instance().language() == QLatin1String("en") ? 1 : 0);
+    layout->addWidget(language);
+
+    auto *about = new QLabel(QStringLiteral(
+        "BloxBack %1\nBloxBack Engine 1.0.0 (Lua 5.4)\nЛокальная игра без интернета и серверов.")
+        .arg(Store::versionLabel()), &dialog);
+    about->setObjectName(QStringLiteral("Muted"));
+    about->setWordWrap(true);
+    layout->addWidget(about);
+
+    auto *buttons = new QHBoxLayout;
+    auto *logout = new QPushButton(QStringLiteral("Выйти из аккаунта"), &dialog);
+    auto *close = new QPushButton(QStringLiteral("Закрыть"), &dialog);
+    buttons->addWidget(logout);
+    buttons->addStretch(1);
+    buttons->addWidget(close);
+    layout->addLayout(buttons);
+
+    connect(language, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [language](int) {
+        Store::instance().setLanguage(language->currentData().toString());
     });
-    connect(m_settings, &SettingsPage::dataErased, this, [this] {
+    connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+    bool doLogout = false;
+    connect(logout, &QPushButton::clicked, &dialog, [&doLogout, &dialog] {
+        doLogout = true;
+        dialog.accept();
+    });
+
+    dialog.exec();
+    if (doLogout) {
         Store::instance().logout();
         emit loggedOut();
-    });
-    connect(m_settings, &SettingsPage::notify, this, &MainWindow::showToast);
-    connect(m_settings, &SettingsPage::openProfile, this, [this] {
-        navigate(QStringLiteral("profile"));
-    });
-    connect(m_settings, &SettingsPage::openAvatar, this, [this] {
-        navigate(QStringLiteral("avatar"));
-    });
-
-    connect(m_catalog, &CatalogPage::notify, this, &MainWindow::showToast);
-    connect(m_avatar, &AvatarPage::notify, this, &MainWindow::showToast);
-    connect(m_groups, &GroupsPage::notify, this, &MainWindow::showToast);
-    connect(m_notifications, &NotificationsPage::navigateTo, this, [this](const QString &route, const QString &argument) {
-        navigate(route, argument);
-    });
-}
-
-void MainWindow::navigate(const QString &route, const QString &argument)
-{
-    if (route == QStringLiteral("place")) {
-        if (argument.isEmpty()) {
-            navigate(QStringLiteral("home"));
-            return;
-        }
-        if (m_route != QStringLiteral("place") && !m_route.isEmpty())
-            m_placeReturn = m_route;
-        m_nav->setActive(QString());
-        m_place->setPlaceId(argument);
-        m_stack->setCurrentWidget(m_place);
-        m_route = QStringLiteral("place");
-        return;
     }
-
-    if (route == QStringLiteral("home")) {
-        m_nav->setActive(QString());
-        m_home->refreshPage();
-        m_stack->setCurrentWidget(m_home);
-        m_route = QStringLiteral("home");
-    } else if (route == QStringLiteral("games")) {
-        m_nav->setActive(QStringLiteral("games"));
-        m_stack->setCurrentWidget(m_games);
-        m_route = QStringLiteral("games");
-    } else if (route == QStringLiteral("catalog")) {
-        m_nav->setActive(QStringLiteral("catalog"));
-        m_stack->setCurrentWidget(m_catalog);
-        m_route = QStringLiteral("catalog");
-    } else if (route == QStringLiteral("develop")) {
-        m_nav->setActive(QStringLiteral("develop"));
-        m_stack->setCurrentWidget(m_develop);
-        m_route = QStringLiteral("develop");
-    } else if (route == QStringLiteral("robux")) {
-        m_nav->setActive(QStringLiteral("robux"));
-        m_stack->setCurrentWidget(m_robux);
-        m_route = QStringLiteral("robux");
-    } else if (route == QStringLiteral("friends")) {
-        m_nav->setActive(QString());
-        m_friends->refreshPage();
-        m_stack->setCurrentWidget(m_friends);
-        m_route = QStringLiteral("friends");
-    } else if (route == QStringLiteral("profile")) {
-        m_nav->setActive(QString());
-        m_profile->refreshPage();
-        m_stack->setCurrentWidget(m_profile);
-        m_route = QStringLiteral("profile");
-    } else if (route == QStringLiteral("settings")) {
-        m_nav->setActive(QString());
-        m_settings->refreshPage();
-        m_stack->setCurrentWidget(m_settings);
-        m_route = QStringLiteral("settings");
-    } else if (route == QStringLiteral("messages")) {
-        m_nav->setActive(QString());
-        if (!argument.isEmpty())
-            m_messages->openThreadFor(argument);
-        else
-            m_messages->refreshPage();
-        m_stack->setCurrentWidget(m_messages);
-        m_route = QStringLiteral("messages");
-    } else if (route == QStringLiteral("avatar")) {
-        m_nav->setActive(QString());
-        m_avatar->refreshPage();
-        m_stack->setCurrentWidget(m_avatar);
-        m_route = QStringLiteral("avatar");
-    } else if (route == QStringLiteral("groups")) {
-        m_nav->setActive(QString());
-        m_groups->refreshPage();
-        m_stack->setCurrentWidget(m_groups);
-        m_route = QStringLiteral("groups");
-    } else if (route == QStringLiteral("notifications")) {
-        m_nav->setActive(QString());
-        m_notifications->refreshPage();
-        m_stack->setCurrentWidget(m_notifications);
-        m_route = QStringLiteral("notifications");
-    } else if (route == QStringLiteral("search")) {
-        m_nav->setActive(QString());
-        m_search->search(argument);
-        m_stack->setCurrentWidget(m_search);
-        m_route = QStringLiteral("search");
-    } else {
-        navigate(QStringLiteral("home"));
-    }
-}
-
-void MainWindow::performSearch(const QString &text)
-{
-    if (text.trimmed().isEmpty()) {
-        if (m_route == QStringLiteral("search"))
-            navigate(QStringLiteral("home"));
-        return;
-    }
-    m_searchQuery = text;
-    m_nav->setActive(QString());
-    m_search->search(text);
-    m_stack->setCurrentWidget(m_search);
-    m_route = QStringLiteral("search");
-}
-
-void MainWindow::applyTheme()
-{
-    const QString themeId = Theme::currentId();
-    if (themeId != m_lastTheme) {
-        qApp->setStyleSheet(Theme::styleSheet());
-        QPalette palette = qApp->palette();
-        palette.setColor(QPalette::PlaceholderText, Theme::palette().muted);
-        qApp->setPalette(palette);
-        m_lastTheme = themeId;
-        if (m_toast) {
-            m_toast->setStyleSheet(QStringLiteral("background: #1F2C39; color: #FFFFFF; border-radius: 4px; padding: 9px 16px; font-size: 13px;"));
-        }
-        update();
-    }
-    updateUserChrome();
-}
-
-void MainWindow::updateUserChrome()
-{
-    if (!m_nav)
-        return;
-    const UserProfile &profile = Store::instance().profile();
-    const QString name = profile.displayName.isEmpty() ? profile.username : profile.displayName;
-    m_nav->setProfile(name, profile.avatarColor, profile.face, Store::instance().equippedItems());
-}
-
-void MainWindow::updateNavBadges()
-{
-    if (!m_nav)
-        return;
-    m_nav->setMessageCount(Store::instance().unreadMessages());
-    m_nav->setNotificationCount(Store::instance().unreadNotifications());
-}
-
-void MainWindow::showUserMenu()
-{
-    QMenu menu(this);
-    QAction *profile = menu.addAction(L(QStringLiteral("Мой профиль")));
-    connect(profile, &QAction::triggered, this, [this] { navigate(QStringLiteral("profile")); });
-
-    QAction *avatar = menu.addAction(L(QStringLiteral("Avatar")));
-    connect(avatar, &QAction::triggered, this, [this] { navigate(QStringLiteral("avatar")); });
-
-    QAction *messages = menu.addAction(L(QStringLiteral("Сообщения")));
-    connect(messages, &QAction::triggered, this, [this] { navigate(QStringLiteral("messages")); });
-
-    QAction *groups = menu.addAction(L(QStringLiteral("Группы")));
-    connect(groups, &QAction::triggered, this, [this] { navigate(QStringLiteral("groups")); });
-
-    menu.addSeparator();
-    QMenu *language = menu.addMenu(L(QStringLiteral("Язык")));
-    QAction *russian = language->addAction(L(QStringLiteral("Русский")));
-    QAction *english = language->addAction(QStringLiteral("English"));
-    russian->setCheckable(true);
-    english->setCheckable(true);
-    russian->setChecked(!I18n::instance().isEnglish());
-    english->setChecked(I18n::instance().isEnglish());
-    connect(russian, &QAction::triggered, this, [] { Store::instance().setLanguage(QStringLiteral("ru")); });
-    connect(english, &QAction::triggered, this, [] { Store::instance().setLanguage(QStringLiteral("en")); });
-
-    menu.addSeparator();
-    QAction *settings = menu.addAction(L(QStringLiteral("Настройки")));
-    connect(settings, &QAction::triggered, this, [this] { navigate(QStringLiteral("settings")); });
-
-    QAction *logout = menu.addAction(L(QStringLiteral("Выйти из аккаунта")));
-    connect(logout, &QAction::triggered, this, [this] {
-        if (Dialogs::confirm(this, L(QStringLiteral("Выйти из аккаунта?")),
-                             L(QStringLiteral("Вы вернётесь на экран входа. Локальные данные профиля сохранятся.")),
-                             L(QStringLiteral("Выйти")))) {
-            Store::instance().logout();
-            emit loggedOut();
-        }
-    });
-    menu.exec(QCursor::pos());
-}
-
-void MainWindow::rebuildUi()
-{
-    if (m_rebuilding)
-        return;
-    m_rebuilding = true;
-
-    const QString route = m_route;
-    QString argument;
-    if (route == QStringLiteral("place") && m_place)
-        argument = m_place->placeId();
-    else if (route == QStringLiteral("search"))
-        argument = m_searchQuery;
-
-    if (m_toast)
-        m_toast->hide();
-    if (QWidget *old = takeCentralWidget())
-        old->deleteLater();
-
-    m_nav = nullptr;
-    m_stack = nullptr;
-    m_home = nullptr;
-    m_games = nullptr;
-    m_search = nullptr;
-    m_place = nullptr;
-    m_catalog = nullptr;
-    m_develop = nullptr;
-    m_robux = nullptr;
-    m_friends = nullptr;
-    m_profile = nullptr;
-    m_settings = nullptr;
-    m_messages = nullptr;
-    m_avatar = nullptr;
-    m_groups = nullptr;
-    m_notifications = nullptr;
-
-    buildUi();
-    connectPages();
-    updateUserChrome();
-    updateNavBadges();
-    navigate(route.isEmpty() ? QStringLiteral("home") : route, argument);
-    if (m_toast)
-        m_toast->raise();
-    m_rebuilding = false;
-}
-
-void MainWindow::showDemoOnFirstRun()
-{
-    if (m_demoShown)
-        return;
-    m_demoShown = true;
-    if (Store::instance().demoSeen())
-        return;
-    Store::instance().markDemoSeen();
-    if (Dialogs::demoIntro(this))
-        navigate(QStringLiteral("place"), QStringLiteral("demo"));
-}
-
-void MainWindow::showDemoIntro()
-{
-    m_demoShown = true;
-    Store::instance().markDemoSeen();
-    if (Dialogs::demoIntro(this))
-        navigate(QStringLiteral("place"), QStringLiteral("demo"));
-}
-
-void MainWindow::playPlace(const QString &placeId)
-{
-    const Place place = Store::instance().place(placeId);
-    if (place.id.isEmpty())
-        return;
-
-    if (!place.engine.isEmpty()) {
-        auto *game = new GameWindow(place.title, place.engine,
-                                    Store::instance().profile().username, this);
-        game->show();
-        game->raise();
-        game->activateWindow();
-        return;
-    }
-
-    Dialogs::message(this, L(QStringLiteral("Серверов пока нет")),
-                     L(QStringLiteral("Этот плейс откроется, когда появятся серверы BloxBack.\n\nСейчас локально работают BloxBack Test Place и BloxBack Demo Island — они запускаются на встроенном движке BloxBack Engine 1.0.0.")));
-}
-
-void MainWindow::showToast(const QString &message)
-{
-    if (!m_toast)
-        return;
-    m_toast->setText(message);
-    m_toast->setStyleSheet(QStringLiteral("background: #1F2C39; color: #FFFFFF; border-radius: 4px; padding: 9px 16px; font-size: 13px;"));
-    m_toast->setMaximumWidth(qMax(200, width() - 80));
-    m_toast->adjustSize();
-    updateToastPosition();
-    m_toast->show();
-    m_toast->raise();
-    m_toastTimer->start();
-}
-
-void MainWindow::updateToastPosition()
-{
-    if (!m_toast || !m_toast->isVisible())
-        return;
-    const int x = (width() - m_toast->width()) / 2;
-    const int y = height() - m_toast->height() - 26;
-    m_toast->move(qMax(10, x), qMax(10, y));
-}
-
-void MainWindow::resizeEvent(QResizeEvent *event)
-{
-    QMainWindow::resizeEvent(event);
-    updateToastPosition();
 }

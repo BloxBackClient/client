@@ -1,6 +1,7 @@
 #include "GameView.h"
 
 #include "LuaEngine.h"
+#include "NetworkSession.h"
 
 #include <QKeyEvent>
 #include <QMouseEvent>
@@ -14,7 +15,7 @@ constexpr int kFrameIntervalMs = 16;
 }
 
 GameView::GameView(const QString &placeId, const QString &username, const QString &clientVersion,
-                   QWidget *parent)
+                   const QString &mode, NetworkSession *session, QWidget *parent)
     : QWidget(parent)
 {
     setFocusPolicy(Qt::StrongFocus);
@@ -24,10 +25,12 @@ GameView::GameView(const QString &placeId, const QString &username, const QStrin
     setMinimumSize(640, 420);
 
     m_engine = new LuaEngine(this);
+    m_engine->setNetwork(session);
     connect(m_engine, &LuaEngine::quitRequested, this, &GameView::leaveRequested);
     m_ready = m_engine->load();
     if (m_ready)
-        m_engine->start(placeId, username, clientVersion, qMax(640, width()), qMax(420, height()));
+        m_engine->start(placeId, username, clientVersion, mode, qMax(640, width()),
+                        qMax(420, height()));
 
     m_timer = new QTimer(this);
     m_timer->setInterval(kFrameIntervalMs);
