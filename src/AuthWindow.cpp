@@ -16,13 +16,16 @@ AuthWindow::AuthWindow(QWidget *parent)
     setWindowIcon(QIcon(QStringLiteral(":/assets/images/logo.png")));
     setMinimumSize(560, 440);
     resize(720, 480);
+    setObjectName(QStringLiteral("AuthRoot"));
     setStyleSheet(QStringLiteral(
-        "QWidget { background: #1B2A38; color: #FFFFFF; font-family: 'Source Sans 3'; }"
+        "QWidget#AuthRoot { background: #1B2A38; font-family: 'Source Sans 3'; }"
         "QFrame#Card { background: #FFFFFF; border-radius: 6px; }"
+        "QFrame#Card QLabel { background: transparent; color: #1F2A36; }"
         "QLabel#Title { color: #1F2A36; font-size: 26px; font-weight: bold; }"
         "QLabel#Sub { color: #6B7A88; font-size: 13px; }"
         "QLabel#Error { color: #C9433E; font-size: 12px; }"
         "QLabel#Hint { color: #6B7A88; font-size: 11px; }"
+        "QLabel#Version { color: #9FB0C0; font-size: 11px; }"
         "QLineEdit { background: #F2F4F6; color: #1F2A36; border: 1px solid #C9D0D6;"
         " border-radius: 4px; padding: 10px 12px; font-size: 15px; }"
         "QLineEdit:focus { border-color: #2F7EC4; background: #FFFFFF; }"
@@ -93,7 +96,7 @@ AuthWindow::AuthWindow(QWidget *parent)
 
     auto *version = new QLabel(QStringLiteral("BloxBack %1 · Engine 1.0.0")
                                    .arg(Store::versionLabel()), this);
-    version->setStyleSheet(QStringLiteral("color: #6B7A88; font-size: 11px;"));
+    version->setObjectName(QStringLiteral("Version"));
     version->setAlignment(Qt::AlignCenter);
     outer->addWidget(version);
     outer->addSpacing(12);

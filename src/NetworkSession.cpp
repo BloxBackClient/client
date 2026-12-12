@@ -269,6 +269,11 @@ void NetworkSession::handlePeerReady(int id)
                 m_peers.remove(id);
                 return;
             }
+            if (name.compare(m_playerName, Qt::CaseInsensitive) == 0) {
+                reject(socket, QStringLiteral("DIED"), QStringLiteral("Nickname is already in use"));
+                m_peers.remove(id);
+                return;
+            }
             for (auto other = m_peers.begin(); other != m_peers.end(); ++other) {
                 if (other.key() != id && other.value().name.compare(name, Qt::CaseInsensitive) == 0) {
                     reject(socket, QStringLiteral("DIED"), QStringLiteral("Nickname is already in use"));
